@@ -88,7 +88,7 @@ def monthly_revenue(monthly: pd.DataFrame, partial: list[pd.Timestamp]) -> go.Fi
     fig = go.Figure()
     fig.add_bar(x=monthly.index, y=monthly["Revenue"], name="Monthly revenue", marker_color=colors,
                 hovertemplate="%{x|%b %Y}<br>Revenue £%{y:,.0f}<extra></extra>")
-    fig.add_scatter(x=monthly.index, y=monthly["Rolling3"], name="3-month rolling average",
+    fig.add_scatter(x=monthly.index, y=monthly["Rolling3"], name="3-month average",
                     mode="lines", line=dict(color=SERIES[1], width=2),
                     hovertemplate="%{x|%b %Y}<br>3-month average £%{y:,.0f}<extra></extra>")
     if len(monthly):
@@ -97,7 +97,7 @@ def monthly_revenue(monthly: pd.DataFrame, partial: list[pd.Timestamp]) -> go.Fi
                            showarrow=False, yshift=12, font=dict(size=12, color=INK_2))
     if any(m in monthly.index for m in partial):
         # legend-only entry that explains the light bars (no text on top of the bars)
-        fig.add_bar(x=[None], y=[None], name="Partial month (data ends 9 Dec 2011)",
+        fig.add_bar(x=[None], y=[None], name="Partial month",
                     marker_color=BLUE_RAMP[2], hoverinfo="skip")
     fig.update_yaxes(title_text="Revenue (£)", tickprefix="£", tickformat="~s")
     fig.update_xaxes(title_text="Month", dtick="M3", tickformat="%b<br>%Y", tickangle=0)
