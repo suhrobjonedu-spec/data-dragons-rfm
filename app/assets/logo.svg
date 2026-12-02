@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="48" viewBox="0 0 240 48">
+  <rect x="2" y="6" width="36" height="36" rx="9" fill="#2a78d6"/>
+  <path d="M12 33 L12 15 L20 15 C26 15 29 19 29 24 C29 29 26 33 20 33 Z" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M21 9 L25 4 L27 10" fill="#eb6834"/>
+  <text x="48" y="31" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0b0b0b">Data Dragons</text>
+</svg>

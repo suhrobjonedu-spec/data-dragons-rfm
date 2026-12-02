@@ -1,0 +1,17 @@
+# App (tested with Python 3.14, Streamlit 1.67, pandas 3.1, plotly 7.2, scikit-learn 1.9)
+streamlit>=1.67
+pandas>=3.0
+numpy>=2.0
+plotly>=7.0
+scikit-learn>=1.6
+scipy>=1.13
+pyarrow>=17
+anthropic>=2.0
+
+# Data preparation (reads the UCI Excel file) and the notebook
+openpyxl>=3.1
+matplotlib>=3.9
+seaborn>=0.13
+
+# Tests
+pytest>=8

@@ -1,0 +1,223 @@
+"""Unit tests for the analysis code (run: python -m pytest)."""
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.datasets import make_blobs
+
+from core import basket, clustering, cohort, insights, llm, rfm
+from core.cleaning import clean_transactions
+from core.config import CLEAN_PARQUET, SEGMENT_ACTION, SEGMENT_GRID, SEGMENTS
+
+
+# ---------------------------------------------------------------------------
+# RFM scoring
+# ---------------------------------------------------------------------------
+def test_scores_are_1_to_5_and_ties_share_a_score():
+    values = pd.Series([1, 1, 1, 1, 2, 3, 5, 8, 13, 21])
+    scores = rfm.score_1_to_5(values)
+    assert scores.between(1, 5).all()
+    assert scores.iloc[:4].nunique() == 1          # four customers with 1 order -> same score
+    assert scores.is_monotonic_increasing          # more orders never gives a lower score
+    assert scores.iloc[-1] == 5
+
+
+def test_recency_score_rewards_recent_customers():
+    recency = pd.Series([1, 10, 100, 300, 700])
+    scores = rfm.score_1_to_5(recency, higher_is_better=False)
+    assert scores.iloc[0] == 5 and scores.iloc[-1] == 1
+    assert scores.is_monotonic_decreasing
+
+
+def test_segment_grid_examples():
+    assert rfm.assign_segment(5, 5) == "Champions"
+    assert rfm.assign_segment(1, 1) == "Lost"
+    assert rfm.assign_segment(2, 5) == "Can't Lose Them"
+    assert rfm.assign_segment(5, 1) == "New Customers"
+    assert rfm.assign_segment(3, 2) == "Need Attention"
+
+
+def test_segment_grid_is_monotonic():
+    """Moving to a better R or FM score must never give a worse segment."""
+    goodness = {"Champions": 8, "Loyal Customers": 7, "Potential Loyalists": 6, "New Customers": 5,
+                "Need Attention": 4, "Can't Lose Them": 3, "At Risk": 2, "Lost": 1}
+    for r in range(1, 6):
+        for fm in range(1, 6):
+            here = goodness[SEGMENT_GRID[r][fm - 1]]
+            if r < 5:
+                assert goodness[SEGMENT_GRID[r + 1][fm - 1]] >= here
+            if fm < 5:
+                assert goodness[SEGMENT_GRID[r][fm]] >= here
+    assert set(SEGMENT_ACTION) == set(SEGMENTS)
+
+
+def _toy_transactions():
+    rows = [
+        # customer 1: 2 orders, last on 10 Jan
+        (100, 1, "2011-01-01", 10.0), (100, 1, "2011-01-01", 5.0), (101, 1, "2011-01-10", 20.0),
+        # customer 2: 1 order on 1 Jan
+        (102, 2, "2011-01-01", 7.0),
+        # customer 3: 3 orders
+        (103, 3, "2010-12-01", 1.0), (104, 3, "2010-12-15", 1.0), (105, 3, "2011-01-05", 1.0),
+    ]
+    df = pd.DataFrame(rows, columns=["Invoice", "CustomerID", "InvoiceDate", "Revenue"])
+    df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
+    df["Country"] = "United Kingdom"
+    df["InvoiceMonth"] = df["InvoiceDate"].dt.to_period("M").dt.to_timestamp()
+    return df
+
+
+def test_compute_rfm_values():
+    table = rfm.compute_rfm(_toy_transactions(), snapshot_date=pd.Timestamp("2011-01-11"))
+    assert table.loc[1, "Recency"] == 1
+    assert table.loc[1, "Frequency"] == 2                 # two invoices, not three lines
+    assert table.loc[1, "Monetary"] == pytest.approx(35.0)
+    assert table.loc[2, "Recency"] == 10
+    assert table.loc[3, "Frequency"] == 3
+    assert table.loc[1, "AvgOrderValue"] == pytest.approx(17.5)
+
+
+def test_pareto_share():
+    spend = pd.Series([80, 5, 5, 5, 5])
+    assert rfm.top_share_of_revenue(spend, 0.2) == pytest.approx(0.8)
+    curve = rfm.pareto_curve(spend)
+    assert curve["RevenueShare"].iloc[-1] == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# Cleaning
+# ---------------------------------------------------------------------------
+def _raw_line(invoice, code, qty, date, price, cust, sheet="Year 2010-2011", country="United Kingdom"):
+    return {"Invoice": invoice, "StockCode": code, "Description": f"ITEM {code}", "Quantity": qty,
+            "InvoiceDate": pd.Timestamp(date), "Price": price, "CustomerID": cust, "Country": country,
+            "SourceSheet": sheet}
+
+
+def test_cleaning_steps():
+    raw = pd.DataFrame([
+        _raw_line("500001", "85123a", 6, "2011-02-01 10:00", 2.5, 1.0, country="EIRE"),  # kept, code fixed
+        _raw_line("500001", "85123a", 6, "2011-02-01 10:00", 2.5, 1.0, country="EIRE"),  # exact duplicate
+        _raw_line("500002", "22000", 1000, "2011-02-02 10:00", 1.0, 2.0),                 # cancelled later
+        _raw_line("C500003", "22000", -1000, "2011-02-02 10:05", 1.0, 2.0),               # the cancellation
+        _raw_line("500004", "22001", -5, "2011-02-03 10:00", 0.0, np.nan),                # write-off
+        _raw_line("500005", "22002", 3, "2011-02-03 11:00", 0.0, 3.0),                    # free line
+        _raw_line("500006", "POST", 1, "2011-02-03 12:00", 18.0, 3.0),                    # postage
+        _raw_line("500007", "22003", 2, "2010-12-05 09:00", 3.0, 4.0),                    # overlap (sheet 2)
+        _raw_line("500007", "22003", 2, "2010-12-05 09:00", 3.0, 4.0, sheet="Year 2009-2010"),
+        _raw_line("500008", "22004", 4, "2011-03-01 09:00", 1.5, np.nan),                 # guest, kept
+    ])
+    clean, log = clean_transactions(raw)
+    assert len(log) >= 6
+    assert set(clean["Invoice"]) == {500001, 500007, 500008}
+    assert (clean["Quantity"] > 0).all() and (clean["Price"] > 0).all()
+    assert "85123A" in set(clean["StockCode"].astype(str))
+    assert "Ireland" in set(clean["Country"].astype(str))
+    assert clean["IsGuest"].sum() == 1
+    assert (log["Rows after"] <= log["Rows before"]).all()
+    assert clean.loc[clean["Invoice"] == 500001, "Revenue"].iloc[0] == pytest.approx(15.0)
+
+
+# ---------------------------------------------------------------------------
+# Cohorts, basket, clustering, budget, e-mail
+# ---------------------------------------------------------------------------
+def test_cohort_retention():
+    tx = _toy_transactions()
+    first = cohort.first_purchase_month(tx)
+    tables = cohort.cohort_tables(tx, first, pd.Timestamp("2011-01-01"))
+    ret = tables["retention"]
+    assert ret.loc[pd.Timestamp("2010-12-01"), 0] == pytest.approx(1.0)
+    assert ret.loc[pd.Timestamp("2010-12-01"), 1] == pytest.approx(1.0)   # customer 3 came back in Jan
+    assert np.isnan(ret.loc[pd.Timestamp("2011-01-01"), 1])               # not observable yet
+    avg = cohort.average_retention(tables["counts"])
+    assert avg[1] == pytest.approx(1.0)
+
+
+def test_product_pairs_lift():
+    tx = pd.DataFrame({
+        "Invoice": [1, 1, 2, 2, 3, 4],
+        "StockCode": ["A", "B", "A", "B", "A", "C"],
+        "Description": ["Apple", "Bread", "Apple", "Bread", "Apple", "Cheese"],
+        "Revenue": [1.0] * 6,
+    })
+    pairs = basket.product_pairs(tx, top_n_products=10, min_together=1)
+    row = pairs[(pairs["CodeA"].isin(["A", "B"])) & (pairs["CodeB"].isin(["A", "B"]))].iloc[0]
+    assert row["Together"] == 2
+    assert row["Support"] == pytest.approx(0.5)
+    conf_a_to_b = row["ConfidenceAtoB"] if row["CodeA"] == "A" else row["ConfidenceBtoA"]
+    assert conf_a_to_b == pytest.approx(2 / 3)
+    assert row["Lift"] == pytest.approx((2 / 3) / (2 / 4))
+
+
+def test_kmeans_finds_clear_groups_and_is_stable():
+    X, _ = make_blobs(n_samples=800, centers=4, cluster_std=0.6, random_state=0)
+    elbow = clustering.elbow_table(X, range(1, 9))
+    knee, recommended = clustering.recommend_k(elbow)
+    assert recommended == 4
+    assert clustering.stability_check(X, 4)["same_cluster_share"] > 0.95
+
+
+def test_clusters_are_numbered_by_value():
+    rfm_table = pd.DataFrame({"Recency": [5, 6, 300, 310], "Frequency": [20, 22, 1, 1],
+                              "Monetary": [5000, 5200, 50, 60]})
+    labels = np.array([1, 1, 0, 0])
+    ordered = clustering.order_clusters_by_value(rfm_table, labels)
+    assert list(ordered) == [1, 1, 2, 2]
+
+
+def test_budget_plan_respects_budget():
+    summary = pd.DataFrame({
+        "Customers": [100, 50, 0, 0, 0, 80, 40, 200],
+        "Revenue": [100000, 30000, 0, 0, 0, 20000, 30000, 5000],
+    }, index=SEGMENTS)
+    cost = {"Reward": 25, "Win back": 8, "Nurture": 0, "Let go": 0}
+    uplift = {"Reward": 0.05, "Win back": 0.10, "Nurture": 0, "Let go": 0}
+    plan = insights.plan_budget(summary, years=1.0, budget=2000, cost=cost, uplift=uplift)
+    assert plan["Budget"].sum() <= 2000
+    assert plan.loc[plan["Segment"] == "Lost", "Budget"].sum() == 0
+    assert plan["Return per £1"].is_monotonic_decreasing
+
+
+def test_email_template_and_brief_use_our_numbers():
+    stats = {"segment": "At Risk", "description": "x", "goal": "bring them back", "action": "Win back",
+             "customers": 830, "median_recency": 357, "median_frequency": 2, "avg_order_value": 314.0,
+             "main_country": "United Kingdom", "top_products": ["Jumbo Bag Red Retrospot"]}
+    brief = llm.build_brief(stats, "15% off", "Friendly", "English")
+    assert "830" in brief and "£314" in brief and "15% off" in brief
+    mail = llm.template_email(stats, "15% off", "Friendly")
+    assert "**Subject:**" in mail and "15% off" in mail and "Jumbo Bag Red Retrospot" in mail
+
+
+def test_friendly_error_for_missing_key():
+    msg = llm.friendly_error(TypeError("Could not resolve authentication method"))
+    assert "API key" in msg
+
+
+def test_nice_name_keeps_apostrophes():
+    assert insights.nice_name("POPPY'S PLAYHOUSE BEDROOM") == "Poppy's Playhouse Bedroom"
+
+
+# ---------------------------------------------------------------------------
+# Checks on the real cleaned file (skipped if it has not been built yet)
+# ---------------------------------------------------------------------------
+real = pytest.mark.skipif(not CLEAN_PARQUET.exists(), reason="run scripts/prepare_data.py first")
+
+
+@real
+def test_real_data_is_clean():
+    tx = pd.read_parquet(CLEAN_PARQUET)
+    assert (tx["Quantity"] > 0).all()
+    assert (tx["Price"] > 0).all()
+    assert tx["Invoice"].dtype.kind == "i"                       # no "C..." invoices left
+    assert not tx.duplicated().any()                             # no exact duplicate lines
+    # the 74,215-unit order of customer 12346 was cancelled and must be gone
+    assert tx.loc[tx["CustomerID"] == 12346, "Quantity"].max() < 1000
+    assert tx["InvoiceDate"].min() >= pd.Timestamp("2009-12-01")
+    assert tx["InvoiceDate"].max() <= pd.Timestamp("2011-12-10")
+
+
+@real
+def test_real_rfm_segments_cover_everyone():
+    tx = pd.read_parquet(CLEAN_PARQUET)
+    table = rfm.build_rfm_table(tx[~tx["IsGuest"]])
+    assert len(table) == tx["CustomerID"].nunique()
+    assert table["Segment"].notna().all()
+    assert table["Monetary"].sum() == pytest.approx(tx.loc[~tx["IsGuest"], "Revenue"].sum())

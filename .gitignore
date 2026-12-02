@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Raw data is 45 MB: download it from UCI (see README), do not commit it
+data/raw/
+data/interim/
+
+# Secrets
+.streamlit/secrets.toml
+
+# Local tooling
+.claude/

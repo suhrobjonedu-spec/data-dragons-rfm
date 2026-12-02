@@ -1,0 +1,12 @@
+Step,Cleaning step,Reason,Rows before,Rows after,Rows removed,Detail
+1,Standardise text fields,Same product written as 85123a and 85123A; country codes like EIRE/RSA,1067371,1067371,0,"3,472 product codes changed case (e.g. 85123a -> 85123A); 18,633 country names standardised (EIRE -> Ireland, RSA, USA, Korea)"
+2,Use one description per product,Spelling variants would split one product into several and hide duplicates,1067371,1067371,0,"1,190 products had more than one description"
+3,Remove overlap between the two sheets,1-9 Dec 2010 appears in both yearly sheets - would be counted twice,1067371,1044848,22523,"22,523 lines dated 1-9 Dec 2010 were in both sheets"
+4,Remove exact duplicate lines,A line repeated with identical values is a data-entry duplicate,1044848,1033034,11814,"11,814 repeated lines removed"
+5,Remove orders that were later cancelled in full,Cancelled orders are not real sales and inflate top customers,1033034,1026701,6333,"6,333 order lines matched to a full cancellation (£673,293 of sales that never happened)"
+6,Remove cancellation lines,"Invoices starting with 'C' are returns/cancellations, not sales",1026701,1007597,19104,"19,104 cancellation lines removed"
+7,Remove non-positive quantities,"Negative stock movements are write-offs (damages, lost), not sales",1007597,1004204,3393,"3,393 stock write-off lines (quantity <= 0)"
+8,Remove zero or negative prices,Free lines and bad-debt adjustments have no sales value,1004204,1001579,2625,"2,625 lines with price <= 0"
+9,Remove non-product stock codes,"Postage, fees, bank charges, manual adjustments and vouchers are not products",1001579,997159,4420,"4,420 non-product lines, e.g. POST (1,803), DOT (1,415), M (757), C2 (261), ADJUST (36)"
+10,Add new columns,Revenue and month columns are needed for every analysis,997159,997159,0,"Revenue = Quantity x Price, InvoiceMonth, IsGuest (no customer ID)"
+11,Set guest checkouts aside for customer analysis,"RFM, clusters and cohorts need a Customer ID; guest sales still count in sales totals",997159,770398,226761,"226,761 guest lines (22.7%) kept in the file with IsGuest = True"
