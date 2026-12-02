@@ -34,6 +34,8 @@ would have picked the right customers six months in advance.
 | **Back-test** (segment on data before 10 Jun 2011, check the next 6 months) | **90%** of Champions came back vs **17%** of Lost; Champions brought 73% of the next 6 months' revenue |
 | **Chi-square test** (segment × came back) | χ² = 1,297, p < 0.001, Cramér's V = 0.51 (very strong link) |
 | Natural win-back | 39% of lapsed customers came back with no campaign → judge campaigns against a hold-out group |
+| Segment migration (6 months) | 68% of Champions stayed Champions; **30% of Loyal Customers slid into win-back segments** – the early-warning group |
+| Value of the 5 recommendations | ≈ £536K a year (£230K–£842K under conservative/optimistic assumptions) |
 
 ---
 
@@ -55,7 +57,7 @@ would have picked the right customers six months in advance.
 |---|---|
 | ≥ 6 cleaning steps with a log (step, reason, rows before/after) | 11 steps — `app/core/cleaning.py`, notebook §2, app *Data & method* |
 | ≥ 5 business questions | Q1–Q5 in the notebook §3 and in the app (see the table on the *Executive summary*) |
-| ≥ 10 charts, ≥ 5 types, titles, axis labels, one-sentence takeaway | Notebook: 17 charts, 12 types, a computed takeaway under each; app: a takeaway under every chart |
+| ≥ 10 charts, ≥ 5 types, titles, axis labels, one-sentence takeaway | Notebook: 18 charts, 12 types, a computed takeaway under each; app: a takeaway under every chart |
 | merge / pivot_table / melt | `pd.merge` (notebook Q3), `pivot_table` (cohorts, seasonality, revenue by action), `melt` (notebook Q1, Q3) |
 | Time-based analysis | `resample("MS")` + `rolling(3)` (Q1) |
 | Own function applied to the data | `score_1_to_5()` and `assign_segment()` in `app/core/rfm.py` (and every cleaning step) |
@@ -76,9 +78,10 @@ would have picked the right customers six months in advance.
 | **Table of top customers** in the chosen segment | *Segment explorer* (10–100 rows) |
 | **Download filtered data as CSV** | Customers, order lines, cohorts, clusters, pairs, budget plan, back-test, cleaning log |
 | Required method: K-means, elbow, compare with rules | *K-means clustering*: elbow + silhouette, k slider, profiles, Sankey, crosstab, agree/disagree, stability |
-| Does it work? | *Back-test & chi-square*: segment on the past, score the next 6 months, chi-square test |
-| One customer before a call | *Customer look-up*: scores, segment, cluster, monthly spend, favourite products, orders |
-| The client's decision | *Budget planner*: splits one budget between rewards and win-back by return per £1 |
+| Does it work? | *Back-test & chi-square*: segment on the past, score the next 6 months, chi-square test, segment migration |
+| One customer before a call | *Customer look-up*: scores, segment, cluster, monthly spend, favourite products, **what to offer next** |
+| The client's decision | *Budget planner*: splits one budget between rewards and win-back by return per £1; **Excel campaign pack** with one customer list per action |
+| How sure are the impacts? | *Executive summary*: each recommendation with a conservative–optimistic range |
 | Stretch 1 / 2 | *Bought together* · *AI e-mail* (Claude via the Anthropic API; works offline with a template) |
 
 <table>
@@ -149,8 +152,8 @@ also saved as PNG files in `reports/figures/` for the report and the slides.
 .venv/bin/python -m pytest
 ```
 
-33 tests: the scoring function, the segment grid, RFM values, every cleaning step on a small hand-made table, cohorts,
-product-pair lift, K-means (finds 4 known groups, stable), the back-test and the chi-square test, the budget planner,
+37 tests: the scoring function, the segment grid, RFM values, every cleaning step on a small hand-made table, cohorts,
+product-pair lift, K-means (finds 4 known groups, stable), the back-test, the chi-square test and segment migration, the budget planner, the Excel campaign pack, next-best-product suggestions,
 the e-mail brief, checks on the real cleaned file, and every app page running without errors. GitHub Actions runs the
 tests and the notebook on every push.
 
@@ -185,9 +188,10 @@ app/
     cleaning.py       11-step cleaning pipeline + cleaning log
     rfm.py            RFM table, score_1_to_5(), assign_segment(), Pareto
     clustering.py     K-means: features, elbow, silhouette, naming, comparison, stability
-    validation.py     back-test (segment on the past, score the next 6 months) + chi-square test
+    validation.py     back-test (segment on the past, score the next 6 months), chi-square test, segment migration
+    export.py         Excel campaign pack (plan + one customer list per action)
     cohort.py         cohort tables (pivot_table) and average retention
-    basket.py         product pairs: support, confidence, lift
+    basket.py         product pairs: support, confidence, lift; next-best product per customer
     insights.py       recommendations + budget planner
     llm.py            Claude e-mail drafting + offline template
     charts.py         all Plotly charts (one visual style)

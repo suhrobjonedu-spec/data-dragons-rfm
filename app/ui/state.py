@@ -203,6 +203,15 @@ def backtest_result(cutoff: pd.Timestamp, countries: tuple) -> dict:
     return validation.backtest(customers, cutoff)
 
 
+@st.cache_data(show_spinner="Comparing segments then and now…")
+def migration_result(cutoff: pd.Timestamp, countries: tuple) -> dict:
+    tx = load_transactions()
+    customers = tx[~tx["IsGuest"]]
+    if len(countries) != len(all_countries()):
+        customers = customers[customers["Country"].isin(countries)]
+    return validation.segment_migration(customers, cutoff)
+
+
 def monthly_revenue(tx: pd.DataFrame) -> pd.Series:
     """Required technique: resample the revenue to calendar months."""
     if tx.empty:

@@ -75,9 +75,9 @@ with right:
     budget_table["Revenue share"] = budget_table["Action"].map(by_action["RevenueShare"]).fillna(0) * 100
     st.dataframe(budget_table, hide_index=True, width="stretch",
                  column_config={
-                     "Action": st.column_config.TextColumn(width=80),
-                     "Segments": st.column_config.TextColumn(width=210),
-                     "Customers": st.column_config.NumberColumn(format="localized", width=80),
+                     "Action": st.column_config.TextColumn(width=72),
+                     "Segments": st.column_config.TextColumn(width=175),
+                     "Customers": st.column_config.NumberColumn(format="localized", width=78),
                      "Revenue share": st.column_config.ProgressColumn(format="%.0f%%", min_value=0,
                                                                       max_value=100, width=110)})
     st.markdown("**Reward** = loyalty rewards and VIP perks · **Win back** = win-back e-mails with an "
@@ -106,6 +106,14 @@ natural = float(lapsed["CameBack"].sum() / lapsed["Customers"].sum()) \
 
 recs = insights.build_recommendations(summary, years, top20, month1, monthly,
                                       state.data_end(), repeat_yearly, bundles, natural)
+if recs:
+    total = sum(r.impact_value for r in recs)
+    low, high = sum(r.low for r in recs), sum(r.high for r in recs)
+    ui.chart(charts.impact_range_chart(recs),
+             f"Together the {len(recs)} recommendations are worth about {ui.fmt_money(total)} a year "
+             f"({ui.fmt_money(low)}–{ui.fmt_money(high)} depending on the assumptions); the biggest lever is "
+             f"{max(recs, key=lambda r: r.impact_value).short.lower()}.",
+             key="home_impact")
 for i, rec in enumerate(recs, start=1):
     with st.container(border=True):
         st.markdown(f"**{i}. {rec.title}**")

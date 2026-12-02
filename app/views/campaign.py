@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from core import charts, insights, llm
+from core import charts, export, insights, llm
 from core.insights import nice_name
 from core.config import ACTION_COLOR, SEGMENT_ACTION, SEGMENT_DESCRIPTION, SEGMENT_PLAYBOOK, SEGMENTS
 from core.rfm import segment_summary
@@ -94,6 +94,23 @@ with c2:
     )
     st.caption("These are planning assumptions, not measured campaign results – run an A/B test "
                "(hold back 10% of each segment) to measure the real uplift.")
+    assumptions = {
+        "Total budget": f"£{budget:,.0f}",
+        "Reward cost per customer": f"£{cost_reward:,.2f}",
+        "Win-back cost per customer": f"£{cost_win:,.2f}",
+        "Nurture cost per customer": f"£{cost_nur:,.2f}" if fund_nurture else "not funded",
+        "Reward: extra yearly revenue kept": f"{up_reward:.0%}",
+        "Win back: customers who return": f"{up_win:.0%}",
+        "Nurture: revenue uplift": f"{up_nur:.0%}" if fund_nurture else "not funded",
+        "Note": "Planning assumptions, not measured results. Keep a 10% hold-out group in each list.",
+    }
+    # Built only when the button is clicked (about a second), not on every slider move
+    st.download_button("Download the campaign pack (Excel)", type="primary",
+                       data=lambda: export.campaign_workbook(rfm, plan, assumptions, f.label),
+                       file_name="campaign_pack.xlsx", icon=":material/table_view:", on_click="ignore",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                       help="One workbook: the plan and assumptions, then one sheet per action with the customer "
+                            "list (best first) and an 'In budget' flag for the customers this budget can pay for.")
     st.download_button("Download the plan (CSV)", data=ui.to_csv_bytes(plan), file_name="budget_plan.csv",
                        mime="text/csv", icon=":material/download:", on_click="ignore")
 

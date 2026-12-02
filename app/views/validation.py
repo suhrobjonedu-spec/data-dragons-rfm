@@ -126,6 +126,46 @@ with right:
         c: st.column_config.NumberColumn(format="localized") for c in table.columns} | {
         "Difference": st.column_config.NumberColumn(format="%+d")})
 
+# --- Segment migration: who moved where ------------------------------------------
+st.subheader("Where did customers move? Segment migration")
+mig = state.migration_result(cutoff, f.countries)
+share = mig["row_share"]
+
+
+def moved(src: str, targets: list[str]) -> float:
+    return float(share.loc[src, targets].sum()) if share.loc[src].notna().any() else float("nan")
+
+
+champ_stay = moved("Champions", ["Champions"])
+champ_slip = moved("Champions", ["Can't Lose Them", "At Risk"])
+cant_back = moved("Can't Lose Them", ["Champions", "Loyal Customers"])
+loyal_slip = moved("Loyal Customers", ["Can't Lose Them", "At Risk"])
+m1, m2 = st.columns([1.35, 1])
+with m1:
+    ui.chart(
+        charts.migration_heatmap(share, mig["counts"]),
+        f"{champ_stay:.0%} of Champions were still Champions 6 months later and {champ_slip:.0%} slipped into a "
+        f"win-back segment; {loyal_slip:.0%} of Loyal Customers slipped – the early-warning group to watch.",
+        key="bt_migration",
+    )
+with m2:
+    st.markdown("#### What to read in it")
+    st.markdown(
+        f"- **The diagonal** is customers who stayed in their segment: {mig['stayed']:.0%} overall.\n"
+        f"- **Champions are sticky but not safe:** {champ_slip:.0%} of them became *At Risk* or *Can't Lose Them* "
+        f"within 6 months. Trigger a personal check-in when a Champion's days since the last order pass the "
+        f"usual gap.\n"
+        f"- **Loyal Customers are the swing group:** {loyal_slip:.0%} slipped into win-back segments, the "
+        f"largest slide of any Reward segment. They get the reward budget *and* the closest monitoring.\n"
+        f"- **Win-back works best early:** {cant_back:.0%} of *Can't Lose Them* came back to Champions or Loyal "
+        f"on their own. Reach them before they drift into *Lost*, where almost nobody returns."
+    )
+    moves = mig["action_moves"]
+    reward_to_winback = int(moves.loc["Reward", "Win back"]) if {"Reward"} <= set(moves.index) \
+        and "Win back" in moves.columns else 0
+    st.metric("Reward customers who slipped to Win back", f"{reward_to_winback:,}", border=True,
+              help="Customers whose action was Reward on the cut-off date and Win back 6 months later.")
+
 # --- What it means for the budget -------------------------------------------------
 st.subheader("What this means for the budget")
 risk = by_seg.loc["At Risk"]

@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from core import charts
+from core import basket, charts
 from core.config import ACTION_COLOR, SEGMENT_ACTION, SEGMENT_DESCRIPTION, SEGMENT_PLAYBOOK
 from core.insights import money, nice_name
 from ui import components as ui
@@ -96,6 +96,24 @@ with right:
     })
     st.page_link("views/campaign.py", label=f"Draft an e-mail for the {seg} segment",
                  icon=":material/arrow_forward:")
+
+# Next best product: often bought with what this customer buys, never ordered by them
+st.markdown("#### What to offer next")
+pairs = state.pairs_result(f.start, f.end, f.countries, ())
+offer = basket.suggest_for_customer(pairs, set(mine["StockCode"].astype(str)), n=5)
+if offer.empty:
+    st.caption("No strong product pairs for this customer's products in the current filters.")
+else:
+    for col in ["Suggested product", "Because they buy"]:
+        offer[col] = offer[col].astype(str).map(nice_name)
+    offer["Confidence"] = offer["Confidence"] * 100
+    st.dataframe(offer, hide_index=True, width="stretch", column_config={
+        "Confidence": st.column_config.ProgressColumn(
+            "Orders with their product that also contain it", format="%.0f%%", min_value=0, max_value=100),
+        "Lift": st.column_config.NumberColumn(format="%.1fx"),
+    })
+    st.caption("From the *Bought together* analysis: products that other customers usually order together with "
+               "this customer's products, which this customer has never ordered. Add them to the next e-mail or call.")
 
 orders = (mine.groupby("Invoice", observed=True)
           .agg(Date=("InvoiceDate", "min"), Lines=("StockCode", "size"), Units=("Quantity", "sum"),

@@ -211,7 +211,7 @@ def segment_dumbbell(summary: pd.DataFrame, selected: list[str],
                     textposition="middle right", textfont=dict(color=INK_2, size=12))
     top = max(s["CustomerShare"].max(), s["RevenueShare"].max())
     fig.update_xaxes(title_text="Share of customers (○) → share of revenue (●)", tickformat=".0%",
-                     range=[-0.01, top * 1.42 + 0.03], showgrid=True)
+                     range=[-0.01, top * 1.5 + 0.04], showgrid=True)
     fig.update_yaxes(autorange="reversed", showgrid=False, ticks="", tickfont=dict(color=INK, size=12))
     return _base(fig, title, height=420)
 
@@ -325,6 +325,33 @@ def revenue_by_action(monthly_action: pd.DataFrame) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------
+# Recommendations
+# ---------------------------------------------------------------------------
+def impact_range_chart(recs: list) -> go.Figure:
+    """Estimated yearly impact of each recommendation: base value with a conservative-optimistic range."""
+    recs = sorted(recs, key=lambda r: r.impact_value)
+    labels = [r.short or r.title for r in recs]
+    fig = go.Figure()
+    for r, label in zip(recs, labels):
+        fig.add_scatter(x=[r.low, r.high], y=[label, label], mode="lines", line=dict(color=BLUE_RAMP[2], width=10),
+                        hoverinfo="skip", showlegend=False)
+    fig.add_scatter(x=[r.impact_value for r in recs], y=labels, mode="markers+text", name="Base estimate",
+                    marker=dict(size=14, color=HIGHLIGHT, line=dict(width=2, color="white")),
+                    text=[compact_money(r.impact_value) for r in recs], textposition="top center",
+                    textfont=dict(size=11, color=INK_2),
+                    customdata=np.stack([[r.low for r in recs], [r.high for r in recs]], axis=1),
+                    hovertemplate="%{y}<br>Base £%{x:,.0f} a year<br>Range £%{customdata[0]:,.0f} – "
+                                  "£%{customdata[1]:,.0f}<extra></extra>")
+    fig.add_scatter(x=[None], y=[None], mode="lines", line=dict(color=BLUE_RAMP[2], width=10),
+                    name="Conservative – optimistic")
+    fig.update_xaxes(title_text="Estimated extra revenue per year (£)", tickprefix="£", tickformat="~s",
+                     rangemode="tozero", showgrid=True)
+    fig.update_yaxes(showgrid=False, ticks="", tickfont=dict(color=INK, size=12),
+                     range=[-0.5, len(recs) - 0.25])          # room for the label above the top bar
+    return _base(fig, "What each recommendation could be worth", height=340)
+
+
+# ---------------------------------------------------------------------------
 # Customer look-up
 # ---------------------------------------------------------------------------
 def customer_timeline(monthly: pd.Series, color: str) -> go.Figure:
@@ -360,6 +387,25 @@ def return_rate_bars(by_segment: pd.DataFrame, overall: float) -> go.Figure:
                      range=[0, 1.08], showgrid=True)
     fig.update_yaxes(showgrid=False, ticks="", tickfont=dict(color=INK, size=12))
     return _base(fig, "Who actually came back?", height=420, legend=True)
+
+
+def migration_heatmap(row_share: pd.DataFrame, counts: pd.DataFrame) -> go.Figure:
+    """Row = segment on the cut-off date, column = segment 6 months later (rows add to 100%)."""
+    from .config import SEGMENT_SHORT
+    z = row_share.to_numpy() * 100
+    fig = go.Figure(go.Heatmap(
+        z=z, x=[SEGMENT_SHORT[c] for c in row_share.columns], y=list(row_share.index),
+        colorscale=BLUE_SCALE, zmin=0, zmax=100, xgap=2, ygap=2,
+        texttemplate="%{z:.0f}", textfont=dict(size=11), customdata=counts.to_numpy(),
+        colorbar=dict(title=dict(text="% of row", font=dict(color=INK_2, size=11)), ticksuffix="%",
+                      thickness=10, outlinewidth=0, tickfont=dict(color=INK_2, size=11)),
+        hovertemplate="%{y} → %{x}<br>%{z:.0f}% (%{customdata:,} customers)<extra></extra>",
+    ))
+    fig.update_yaxes(autorange="reversed", showgrid=False, ticks="", title_text="Segment on the cut-off date")
+    fig.update_xaxes(showgrid=False, showline=False, side="top", tickangle=-35, tickfont=dict(size=11),
+                     title_text="Segment 6 months later")
+    fig.update_layout(margin=dict(t=110))
+    return _base(fig, "Where did each segment go in 6 months? (each row = 100%)", height=440, legend=False)
 
 
 # ---------------------------------------------------------------------------

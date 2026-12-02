@@ -61,6 +61,31 @@ def backtest(tx_customers: pd.DataFrame, cutoff: pd.Timestamp,
     }
 
 
+def segment_migration(tx_customers: pd.DataFrame, cutoff: pd.Timestamp,
+                      months: int = HORIZON_MONTHS) -> dict:
+    """Where did each segment move? Segment on the cut-off date vs segment `months` later.
+
+    Both segmentations use the same rules; the later one uses all orders up to the
+    end of the test period. Only customers who already existed on the cut-off date
+    are counted (rows = segment then, columns = segment later).
+    """
+    end = cutoff + pd.DateOffset(months=months)
+    before = build_rfm_table(tx_customers[tx_customers["InvoiceDate"] < cutoff], snapshot_date=cutoff)
+    after_tx = tx_customers[tx_customers["InvoiceDate"] < end]
+    after_snapshot = min(end, after_tx["InvoiceDate"].max().normalize() + pd.Timedelta(days=1))
+    after = build_rfm_table(after_tx, snapshot_date=after_snapshot)
+    counts = (pd.crosstab(before["Segment"], after.loc[before.index, "Segment"])
+              .reindex(index=SEGMENTS, columns=SEGMENTS, fill_value=0))
+    counts.index.name, counts.columns.name = "Segment then", "Segment later"
+    row_share = counts.div(counts.sum(axis=1).replace(0, np.nan), axis=0)
+
+    then_action = before["Segment"].astype(str).map(SEGMENT_ACTION)
+    later_action = after.loc[before.index, "Segment"].astype(str).map(SEGMENT_ACTION)
+    action_moves = pd.crosstab(then_action, later_action)
+    return {"counts": counts, "row_share": row_share, "action_moves": action_moves,
+            "stayed": float(np.trace(counts.to_numpy()) / max(counts.to_numpy().sum(), 1))}
+
+
 def summarise_by_segment(customers: pd.DataFrame) -> pd.DataFrame:
     """One row per segment: how many came back and what they spent in the next period."""
     total_next = customers["NextRevenue"].sum()

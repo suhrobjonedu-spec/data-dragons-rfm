@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from sklearn.datasets import make_blobs
 
-from core import basket, clustering, cohort, insights, llm, rfm, validation
+from core import basket, clustering, cohort, export, insights, llm, rfm, validation
 from core.cleaning import clean_transactions
 from core.config import CLEAN_PARQUET, SEGMENT_ACTION, SEGMENT_GRID, SEGMENTS
 
@@ -223,6 +223,54 @@ def test_backtest_uses_only_the_past_and_scores_the_future():
     assert test["p_value"] < 0.001
     assert 0.9 <= test["cramers_v"] <= 1.0
     assert result["by_segment"]["Customers"].sum() == 60
+
+
+def test_segment_migration_rows_add_up():
+    tx = pd.read_parquet(CLEAN_PARQUET) if CLEAN_PARQUET.exists() else None
+    if tx is None:
+        pytest.skip("run scripts/prepare_data.py first")
+    customers = tx[~tx["IsGuest"]]
+    cutoff = validation.default_cutoff(tx["InvoiceDate"].max())
+    mig = validation.segment_migration(customers, cutoff)
+    before = customers[customers["InvoiceDate"] < cutoff]["CustomerID"].nunique()
+    assert mig["counts"].to_numpy().sum() == before          # every existing customer counted once
+    rows = mig["row_share"].dropna(how="all").sum(axis=1)
+    assert np.allclose(rows, 1.0)
+    assert 0 < mig["stayed"] < 1
+    # Lost customers rarely come back to the top segments
+    assert mig["row_share"].loc["Lost", "Champions"] < 0.05
+
+
+def test_campaign_pack_flags_the_funded_customers():
+    from io import BytesIO
+    toy = rfm.build_rfm_table(_toy_transactions())
+    summary = rfm.segment_summary(toy)
+    plan = insights.plan_budget(summary, 1.0, 1_000, {"Reward": 10, "Win back": 5, "Nurture": 0, "Let go": 0},
+                                {"Reward": 0.05, "Win back": 0.1, "Nurture": 0, "Let go": 0})
+    lists = export.customer_lists(toy, plan)
+    assert sum(len(t) for t in lists.values()) == len(toy)              # every customer in exactly one list
+    funded = plan.set_index("Segment")["Customers funded"]
+    flagged = pd.concat(lists.values()).groupby("Segment")["In budget"].sum()
+    for seg, n in flagged.items():
+        assert n == funded.get(seg, 0)
+    book = pd.read_excel(BytesIO(export.campaign_workbook(toy, plan, {"Budget": "£1,000"}, "toy")), sheet_name=None)
+    assert {"Plan", "Reward", "Win back", "Nurture", "Let go"} <= set(book)
+
+
+def test_recommendations_have_a_range():
+    rec = insights.Recommendation("t", "f", "a", "Impact.", 100.0, key="winback").add_range()
+    assert rec.low < rec.impact_value < rec.high
+    assert rec.low == pytest.approx(50.0) and rec.high == pytest.approx(150.0)
+
+
+def test_next_best_product_skips_what_the_customer_already_buys():
+    pairs = pd.DataFrame({
+        "CodeA": ["A", "A", "C"], "CodeB": ["B", "C", "D"], "ProductA": ["a", "a", "c"],
+        "ProductB": ["b", "c", "d"], "ConfidenceAtoB": [0.6, 0.4, 0.9], "ConfidenceBtoA": [0.5, 0.3, 0.2],
+        "Lift": [5.0, 3.0, 8.0], "Together": [50, 40, 60]})
+    offer = basket.suggest_for_customer(pairs, {"A", "C"})
+    assert set(offer["Suggested product"]) == {"b", "d"}       # never suggests A or C, already bought
+    assert offer.iloc[0]["Suggested product"] == "d"           # highest confidence first
 
 
 def test_default_cutoff_leaves_six_months():

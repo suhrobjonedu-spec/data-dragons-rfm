@@ -25,9 +25,17 @@ st.logo(str(APP_DIR / "assets" / "logo.svg"), icon_image=str(APP_DIR / "assets" 
 # six cards on one laptop row, tabular figures so numbers line up in cards and tables.
 st.markdown(
     """<style>
-    [data-testid="stMainBlockContainer"] {padding-top: 2.6rem; padding-bottom: 4rem;}
+    [data-testid="stMainBlockContainer"] {padding-top: 2.6rem; padding-bottom: 4rem;
+                                          padding-left: 3rem; padding-right: 3rem;}
     [data-testid="stMetricValue"] {font-size: 1.65rem; font-variant-numeric: tabular-nums;}
     [data-testid="stMetricLabel"] p {font-size: 0.85rem;}
+    /* Labels and notes wrap instead of being cut off with "…" on projector-size screens */
+    [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * {
+        white-space: normal !important; overflow: visible !important; text-overflow: clip !important;}
+    @media (max-width: 1440px) {
+        [data-testid="stMainBlockContainer"] {padding-left: 2rem; padding-right: 2rem;}
+        [data-testid="stMetricValue"] {font-size: 1.45rem;}
+    }
     [data-testid="stTable"] td {font-variant-numeric: tabular-nums;}
     h1 {letter-spacing: -0.02em;}
     </style>""",

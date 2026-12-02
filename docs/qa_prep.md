@@ -55,9 +55,13 @@ words**. Practise in pairs: one asks, one answers without notes.
 
 | Likely question | Short answer | Where |
 |---|---|---|
-| Where does "£335K a year" come from? | Champions + Loyal yearly revenue (£6.71M) × an assumed 5% more kept. It is a planning assumption, stated on the page; it should be tested with a hold-out group. | `app/core/insights.py:78` |
+| Where does "£335K a year" come from? | Champions + Loyal yearly revenue (£6.71M) × an assumed 5% more kept. It is a planning assumption, stated on the page; it should be tested with a hold-out group. | `app/core/insights.py:99` |
 | Why a hold-out group? | The back-test shows 39% of lapsed customers come back with no campaign. Only the extra above that is the campaign's effect. | back-test page |
-| How does the budget planner decide? | Expected gain per customer = yearly revenue per customer × uplift. Return per £1 = gain ÷ cost. Segments are funded from the highest return per £1 until the budget runs out. | `insights.py:217` |
+| How does the budget planner decide? | Expected gain per customer = yearly revenue per customer × uplift. Return per £1 = gain ÷ cost. Segments are funded from the highest return per £1 until the budget runs out. | `insights.py:238` |
 | What is lift? | How many times more often two products are bought together than if they were unrelated (1 = no link). | `app/core/basket.py` |
 | Can the AI e-mail invent facts? | It only gets the numbers in the brief (shown on the page). The system prompt forbids invented figures or offers, and a person must check the draft before sending. Without a key the app uses a template. | `app/core/llm.py` |
 | Why is the app fast? | The cleaned data is a 7 MB parquet loaded once (`st.cache_resource`); RFM, cohorts and clusters are cached for each filter combination (`st.cache_data`). | `app/ui/state.py` |
+| What is the range next to each impact? | The impact is proportional to one assumption, so we recompute it with a conservative and an optimistic value (e.g. win-back 5%–15% instead of 10%). Total: £230K–£842K a year. | `insights.py` › `ASSUMPTION_RANGE` |
+| What is segment migration? | We segment customers on the cut-off date and again 6 months later and count the moves. 68% of Champions stayed; 30% of Loyal Customers slid into win-back segments, so they are the group to watch. | `app/core/validation.py` › `segment_migration` |
+| How does "What to offer next" work? | It takes product pairs with lift ≥ 2 and keeps the products that customers usually buy together with this customer's products, which this customer has never ordered, ranked by confidence. | `app/core/basket.py` › `suggest_for_customer` |
+| What is in the Excel campaign pack? | The plan and its assumptions, then one sheet per action with the customer list (highest spend first) and an "In budget" flag for the customers this budget can pay for. | `app/core/export.py` |
