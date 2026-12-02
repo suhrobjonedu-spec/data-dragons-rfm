@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from sklearn.datasets import make_blobs
 
-from core import basket, clustering, cohort, insights, llm, rfm
+from core import basket, clustering, cohort, insights, llm, rfm, validation
 from core.cleaning import clean_transactions
 from core.config import CLEAN_PARQUET, SEGMENT_ACTION, SEGMENT_GRID, SEGMENTS
 
@@ -196,6 +196,47 @@ def test_nice_name_keeps_apostrophes():
 
 
 # ---------------------------------------------------------------------------
+# Back-test and chi-square
+# ---------------------------------------------------------------------------
+def test_backtest_uses_only_the_past_and_scores_the_future():
+    rows = []
+    # 30 loyal customers: an order every month, also after the cut-off
+    for c in range(1, 31):
+        for m in range(1, 13):
+            rows.append((c * 100 + m, c, f"2011-{m:02d}-05", 50.0))
+    # 30 one-off customers: one order in January, never again
+    for c in range(31, 61):
+        rows.append((c * 100, c, "2011-01-05", 5.0))
+    tx = pd.DataFrame(rows, columns=["Invoice", "CustomerID", "InvoiceDate", "Revenue"])
+    tx["InvoiceDate"] = pd.to_datetime(tx["InvoiceDate"])
+    tx["Country"] = "United Kingdom"
+
+    result = validation.backtest(tx, pd.Timestamp("2011-07-01"), months=6)
+    cust = result["customers"]
+    assert len(cust) == 60
+    # nothing after the cut-off leaks into the segment inputs
+    assert cust["Frequency"].max() == 6
+    assert cust.loc[1, "NextOrders"] == 6 and cust.loc[31, "NextOrders"] == 0
+    assert cust.loc[range(1, 31), "CameBack"].all() and not cust.loc[range(31, 61), "CameBack"].any()
+    # segment and coming back are clearly linked
+    test = result["test"]
+    assert test["p_value"] < 0.001
+    assert 0.9 <= test["cramers_v"] <= 1.0
+    assert result["by_segment"]["Customers"].sum() == 60
+
+
+def test_default_cutoff_leaves_six_months():
+    end = pd.Timestamp("2011-12-09 12:50")
+    assert validation.default_cutoff(end) == pd.Timestamp("2011-06-10")
+
+
+def test_p_value_words():
+    assert "0.001" in validation.describe_p_value(1e-9)
+    assert validation.describe_strength(0.51) == "very strong"
+    assert validation.describe_strength(0.05) == "weak"
+
+
+# ---------------------------------------------------------------------------
 # Checks on the real cleaned file (skipped if it has not been built yet)
 # ---------------------------------------------------------------------------
 real = pytest.mark.skipif(not CLEAN_PARQUET.exists(), reason="run scripts/prepare_data.py first")
@@ -221,3 +262,13 @@ def test_real_rfm_segments_cover_everyone():
     assert len(table) == tx["CustomerID"].nunique()
     assert table["Segment"].notna().all()
     assert table["Monetary"].sum() == pytest.approx(tx.loc[~tx["IsGuest"], "Revenue"].sum())
+
+
+@real
+def test_real_backtest_ranks_segments():
+    tx = pd.read_parquet(CLEAN_PARQUET)
+    result = validation.backtest(tx[~tx["IsGuest"]], validation.default_cutoff(tx["InvoiceDate"].max()))
+    seg = result["by_segment"]
+    assert seg.loc["Champions", "ReturnRate"] > seg.loc["Loyal Customers", "ReturnRate"] > seg.loc["Lost", "ReturnRate"]
+    assert result["test"]["p_value"] < 0.001
+    assert result["test"]["min_expected"] >= 5            # the chi-square condition holds

@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from core import charts, insights
+from core import charts, insights, validation
 from core.rfm import segment_summary, top_share_of_revenue
 from ui import components as ui
 from ui import state
@@ -14,7 +14,7 @@ rfm = state.rfm_table(f)
 st.title("Know your best customers")
 st.markdown(
     "**Client:** Marketing Manager of a UK online giftware retailer that sells mainly to wholesalers.  \n"
-    "**Decision:** there is **one budget** for loyalty rewards and win-back e-mails - "
+    "**Decision:** there is **one budget** for loyalty rewards and win-back e-mails – "
     "*who deserves which?*  \n"
     "**How we answer it:** we score every customer on Recency, Frequency and Monetary value (RFM), "
     "group them into 8 segments, check the grouping with K-means clustering, and turn the result "
@@ -51,12 +51,12 @@ ui.kpi_row([
 ])
 
 # --- The answer in one picture -------------------------------------------------
-left, right = st.columns([1.15, 1])
+left, right = st.columns([1, 1], gap="medium")
 with left:
     ui.chart(
         charts.segment_dumbbell(summary, []),
         f"Champions + Loyal Customers are {reward['CustomerShare'].sum():.0%} of customers and "
-        f"{reward['RevenueShare'].sum():.0%} of revenue - they get the loyalty rewards; "
+        f"{reward['RevenueShare'].sum():.0%} of revenue – they get the loyalty rewards; "
         f"Can't Lose Them + At Risk ({winback['CustomerShare'].sum():.0%} of customers) get the "
         "win-back e-mails.",
         key="home_dumbbell",
@@ -66,18 +66,20 @@ with right:
     ui.action_legend()
     budget_table = pd.DataFrame({
         "Action": ["Reward", "Win back", "Nurture", "Let go"],
-        "Segments": ["Champions · Loyal", "Can't Lose Them · At Risk",
-                     "Potential Loyalists · New · Need Attention", "Lost"],
+        "Segments": ["Champions, Loyal", "Can't Lose Them, At Risk",
+                     "Potential, New, Need Attention", "Lost"],
     })
     by_action = summary.groupby("Action").agg(Customers=("Customers", "sum"),
                                               RevenueShare=("RevenueShare", "sum"))
     budget_table["Customers"] = budget_table["Action"].map(by_action["Customers"]).fillna(0).astype(int)
-    budget_table["Revenue share"] = budget_table["Action"].map(by_action["RevenueShare"]).fillna(0)
+    budget_table["Revenue share"] = budget_table["Action"].map(by_action["RevenueShare"]).fillna(0) * 100
     st.dataframe(budget_table, hide_index=True, width="stretch",
                  column_config={
-                     "Segments": st.column_config.TextColumn(width="medium"),
-                     "Revenue share": st.column_config.ProgressColumn(format="percent", min_value=0,
-                                                                      max_value=1, width="small")})
+                     "Action": st.column_config.TextColumn(width=80),
+                     "Segments": st.column_config.TextColumn(width=210),
+                     "Customers": st.column_config.NumberColumn(format="localized", width=80),
+                     "Revenue share": st.column_config.ProgressColumn(format="%.0f%%", min_value=0,
+                                                                      max_value=100, width=110)})
     st.markdown("**Reward** = loyalty rewards and VIP perks · **Win back** = win-back e-mails with an "
                 "offer · **Nurture** = cheap automated e-mails · **Let go** = no paid budget.")
     st.page_link("views/campaign.py", label="Plan the budget and draft the e-mails",
@@ -96,8 +98,14 @@ bundles = insights.bundle_opportunity(pairs, tx)
 repeaters = rfm[rfm["Frequency"] >= 2]
 repeat_yearly = float(repeaters["Monetary"].median() / years) if len(repeaters) else 0.0
 
+# Back-test (Model › Back-test): how many lapsed customers come back with no campaign at all
+bt = state.backtest_result(validation.default_cutoff(state.data_end()), f.countries)["by_segment"]
+lapsed = bt.loc[["Can't Lose Them", "At Risk"]] if not bt.empty else None
+natural = float(lapsed["CameBack"].sum() / lapsed["Customers"].sum()) \
+    if lapsed is not None and lapsed["Customers"].sum() else None
+
 recs = insights.build_recommendations(summary, years, top20, month1, monthly,
-                                      state.data_end(), repeat_yearly, bundles)
+                                      state.data_end(), repeat_yearly, bundles, natural)
 for i, rec in enumerate(recs, start=1):
     with st.container(border=True):
         st.markdown(f"**{i}. {rec.title}**")
@@ -115,8 +123,11 @@ st.dataframe(pd.DataFrame({
         "Q4 What share of revenue comes from the top 20% of customers?",
         "Q5 Cohort retention 1, 2 and 3 months after the first purchase",
         "Required method: K-means on scaled R, F, M (elbow) vs rule-based segments",
+        "Extra: do the segments predict the next 6 months? (back-test + chi-square test)",
+        "Extra: one customer's scores, history and next action",
         "Stretch: product pairs bought together; LLM e-mail for a segment",
     ],
     "Page": ["Sales & seasonality", "Sales & seasonality", "Segment explorer", "Segment explorer",
-             "Cohort retention", "K-means clustering", "Bought together · Budget planner & AI e-mail"],
+             "Cohort retention", "K-means clustering", "Back-test & chi-square", "Customer look-up",
+             "Bought together · Budget planner & AI e-mail"],
 }), hide_index=True, width="stretch")

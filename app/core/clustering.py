@@ -195,11 +195,13 @@ def cluster_customers(rfm: pd.DataFrame, k: int) -> dict:
     out = rfm.copy()
     out["Cluster"] = order_clusters_by_value(out, model.labels_)
     prof = cluster_profiles(out)
+    comparison = compare_with_segments(out, prof)
+    prof["Action"] = comparison["cluster_action"].reindex(prof.index)
     return {
         "k": k,
         "rfm": out,
         "profiles": prof,
-        "comparison": compare_with_segments(out, prof),
+        "comparison": comparison,
         "stability": stability_check(X, k),
         "silhouette": float(silhouette_score(X, out["Cluster"], sample_size=min(4000, len(X)),
                                              random_state=RANDOM_STATE)),

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
-from core import basket, clustering, cohort, rfm
+from core import basket, clustering, cohort, rfm, validation
 from core.config import CLEAN_PARQUET, CLEANING_LOG_CSV, HOME_COUNTRY
 
 MARKETS = ["All markets", HOME_COUNTRY, "International"]
@@ -191,6 +191,16 @@ def pairs_result(start, end, countries: tuple, segments: tuple) -> pd.DataFrame:
         tx = tx[tx["CustomerID"].isin(keep)]
     min_together = 30 if tx["Invoice"].nunique() > 5000 else 10
     return basket.product_pairs(tx, top_n_products=400, min_together=min_together)
+
+
+@st.cache_data(show_spinner="Going back in time: segmenting on the past, scoring the next 6 months…")
+def backtest_result(cutoff: pd.Timestamp, countries: tuple) -> dict:
+    """Back-test on the full history (the sidebar date range does not apply; countries do)."""
+    tx = load_transactions()
+    customers = tx[~tx["IsGuest"]]
+    if len(countries) != len(all_countries()):
+        customers = customers[customers["Country"].isin(countries)]
+    return validation.backtest(customers, cutoff)
 
 
 def monthly_revenue(tx: pd.DataFrame) -> pd.Series:

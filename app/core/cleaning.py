@@ -170,7 +170,7 @@ def add_columns(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
 STEPS = [
     ("Standardise text fields", "Same product written as 85123a and 85123A; country codes like EIRE/RSA", standardise_text),
     ("Use one description per product", "Spelling variants would split one product into several and hide duplicates", unify_descriptions),
-    ("Remove overlap between the two sheets", "1-9 Dec 2010 appears in both yearly sheets - would be counted twice", remove_sheet_overlap),
+    ("Remove overlap between the two sheets", "1-9 Dec 2010 appears in both yearly sheets – would be counted twice", remove_sheet_overlap),
     ("Remove exact duplicate lines", "A line repeated with identical values is a data-entry duplicate", remove_exact_duplicates),
     ("Remove orders that were later cancelled in full", "Cancelled orders are not real sales and inflate top customers", remove_fully_cancelled_orders),
     ("Remove cancellation lines", "Invoices starting with 'C' are returns/cancellations, not sales", remove_cancellation_lines),

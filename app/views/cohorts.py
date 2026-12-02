@@ -50,7 +50,7 @@ ui.kpi_row([
 ui.chart(
     charts.cohort_heatmap(coh["retention"], sizes, max_months=months),
     f"Typically only {pct(1)} of new customers order again in the next month and the rate stays "
-    "near that level - most loss happens straight after the first order, so the onboarding e-mails "
+    "near that level – most loss happens straight after the first order, so the onboarding e-mails "
     "in the first 30 days matter most.",
     key="cohort_full",
 )
@@ -71,7 +71,7 @@ with c4:
         "- **Cell** = % of the cohort that ordered in that month.\n"
         "- Empty cells are months that are not in the data yet.\n"
         "- **Caveat:** the data starts in December 2009, so the *Dec 2009* cohort also holds "
-        "long-standing customers whose real first order was earlier - that is why its retention "
+        "long-standing customers whose real first order was earlier – that is why its retention "
         "is much higher than the others."
     )
     st.markdown("**Business use:** a 5-point rise in month-1 retention is worth more than the same rise "

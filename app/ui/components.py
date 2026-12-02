@@ -38,9 +38,13 @@ def kpi_row(items: list[dict]) -> None:
     cols = st.columns(len(items))
     for col, item in zip(cols, items):
         with col:
+            color = item.get("delta_color", "off")
             st.metric(
                 item["label"], item["value"], delta=item.get("delta"),
-                delta_color=item.get("delta_color", "off"), help=item.get("help"), border=True,
+                delta_color=color, help=item.get("help"), border=True, height="stretch",
+                # An arrow says "up/down is good/bad". Context notes such as "of revenue"
+                # are not changes, so they get no arrow.
+                delta_arrow=item.get("delta_arrow", "off" if color == "off" else "auto"),
                 chart_data=item.get("chart"), chart_type=item.get("chart_type", "area"),
             )
 
@@ -52,8 +56,9 @@ def segment_badge(segment: str) -> str:
 
 
 def action_legend() -> None:
-    parts = [f"<span style='color:{c};font-size:1.1em'>●</span> {a}" for a, c in ACTION_COLOR.items()]
-    st.markdown("Colour = marketing action: " + " &nbsp; ".join(parts), unsafe_allow_html=True)
+    parts = [f"<span style='white-space:nowrap'><span style='color:{c};font-size:1.1em'>●</span> {a}</span>"
+             for a, c in ACTION_COLOR.items()]
+    st.markdown("Colour = action: " + " &nbsp; ".join(parts), unsafe_allow_html=True)
 
 
 def table_view(df: pd.DataFrame, label: str = "Show the numbers behind this chart", **kwargs) -> None:

@@ -78,11 +78,14 @@ class Recommendation:
 def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: float,
                           month1_retention: float | None, monthly: pd.Series,
                           data_end: pd.Timestamp, repeat_customer_yearly: float,
-                          bundles: dict | None) -> list[Recommendation]:
+                          bundles: dict | None,
+                          natural_winback: float | None = None) -> list[Recommendation]:
     """3-5 recommendations, each tied to a number and an estimated impact.
 
     repeat_customer_yearly: median yearly spend of customers with 2+ orders
     bundles: summary of the strongest product pairs (see bundle_opportunity)
+    natural_winback: share of lapsed customers who came back WITHOUT a campaign
+                     in the back-test (see validation.py), or None
     """
     recs: list[Recommendation] = []
     s = seg_summary
@@ -121,7 +124,9 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
             action=("Personal call + strong offer for 'Can't Lose Them'; a 3-step win-back "
                     f"e-mail series for the {int(risk['Customers']):,} 'At Risk' customers."),
             impact=(f"If {pct(ASSUMED_WINBACK_RATE)} of these {int(lapsed_customers):,} customers "
-                    f"return at their old spending level: about {money(gain)} a year."),
+                    f"return at their old spending level: about {money(gain)} a year."
+                    + (f" This is on top of the {pct(natural_winback)} who came back on their own in our "
+                       "back-test – measure it with a 10% hold-out group." if natural_winback is not None else "")),
             impact_value=gain,
         ))
 
@@ -135,7 +140,7 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
         recs.append(Recommendation(
             title="Fix the second order: onboarding for New Customers and Potential Loyalists",
             finding=(f"Only {pct(month1_retention)} of a new cohort buys again in the following "
-                     "month on average - most customers are lost right after the first order."),
+                     "month on average – most customers are lost right after the first order."),
             action=(f"Send the {int(recent):,} recent first-time and occasional buyers an onboarding "
                     "series with a second-order incentive within 30 days."),
             impact=(f"Turning {ASSUMED_RETENTION_LIFT * 100:.0f} more in every 100 of them into repeat "

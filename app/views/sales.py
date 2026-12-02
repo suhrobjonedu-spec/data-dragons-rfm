@@ -14,7 +14,7 @@ ui.page_header(
     "Sales & seasonality",
     "Monthly revenue is built with `resample('MS')` (calendar months) and smoothed with a "
     "3-month rolling average.",
-    "Q1: How do monthly sales change through the year - when is the peak season?  "
+    "Q1: How do monthly sales change through the year – when is the peak season?  "
     "Q2: Which countries and products bring the most revenue?",
 )
 include_guests = st.toggle("Include guest checkouts (orders without a Customer ID)", value=True,
@@ -99,7 +99,7 @@ with c4:
     top10_share = products.sum() / revenue
     ui.chart(charts.horizontal_bars([nice_name(p)[:38] for p in products.index], products.values,
                                     "Top 10 products by revenue", "Revenue (£)"),
-             f"The top 10 of {tx['StockCode'].nunique():,} products bring only {top10_share:.0%} of revenue - "
+             f"The top 10 of {tx['StockCode'].nunique():,} products bring only {top10_share:.0%} of revenue – "
              "a long-tail catalogue, so segments matter more than single hero products.",
              key="products")
 
@@ -112,7 +112,7 @@ busiest = grid.stack().idxmax()
 sat = int(grid.loc["Saturday"].sum()) if "Saturday" in grid.index else 0
 ui.chart(charts.weekday_hour_heatmap(grid),
          f"Orders cluster on weekday mornings to early afternoon (busiest: {busiest[0]} around "
-         f"{busiest[1]:02d}:00); there are almost no Saturday orders ({sat:,}) - schedule e-mails "
+         f"{busiest[1]:02d}:00); there are almost no Saturday orders ({sat:,}) – schedule e-mails "
          "for Tuesday-Thursday mornings.",
          key="weekday")
 
