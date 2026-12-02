@@ -9,7 +9,8 @@ from core.config import CLEAN_PARQUET
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "app.py")
 PAGES = ["views/home.py", "views/segments.py", "views/sales.py", "views/cohorts.py",
-         "views/clusters.py", "views/campaign.py", "views/basket.py", "views/method.py"]
+         "views/clusters.py", "views/campaign.py", "views/basket.py", "views/method.py",
+         "views/validation.py", "views/customer.py"]
 
 pytestmark = pytest.mark.skipif(not CLEAN_PARQUET.exists(), reason="run scripts/prepare_data.py first")
 

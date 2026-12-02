@@ -21,6 +21,16 @@ ASSUMED_RETENTION_LIFT = 0.05       # +5 percentage points month-1 repeat rate
 ASSUMED_CROSS_SELL_UPTAKE = 0.05    # 5% of orders with product A also add product B
 ASSUMED_PEAK_LIFT = 0.02            # early campaigns lift September-November revenue by 2%
 
+# Conservative and optimistic values of each assumption. The impact is proportional to
+# the assumption, so the range is base impact x (low / base) ... base impact x (high / base).
+ASSUMPTION_RANGE = {
+    "reward": (ASSUMED_REWARD_RETENTION, 0.02, 0.08),
+    "winback": (ASSUMED_WINBACK_RATE, 0.05, 0.15),
+    "retention": (ASSUMED_RETENTION_LIFT, 0.02, 0.08),
+    "peak": (ASSUMED_PEAK_LIFT, 0.01, 0.03),
+    "bundle": (ASSUMED_CROSS_SELL_UPTAKE, 0.02, 0.08),
+}
+
 
 def years_between(start: pd.Timestamp, end: pd.Timestamp) -> float:
     return max((end - start).days + 1, 1) / 365.25
@@ -72,17 +82,31 @@ class Recommendation:
     finding: str
     action: str
     impact: str
-    impact_value: float
+    impact_value: float           # yearly £ under the base assumption
+    key: str = ""                 # which assumption drives it (see ASSUMPTION_RANGE)
+    short: str = ""               # short label for charts
+    low: float = 0.0              # yearly £ under the conservative assumption
+    high: float = 0.0             # yearly £ under the optimistic assumption
+
+    def add_range(self) -> "Recommendation":
+        base, lo, hi = ASSUMPTION_RANGE[self.key]
+        self.low, self.high = self.impact_value * lo / base, self.impact_value * hi / base
+        self.impact += (f" Range: {money(self.low)}–{money(self.high)} a year "
+                        f"({pct(lo)}–{pct(hi)} instead of {pct(base)}).")
+        return self
 
 
 def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: float,
                           month1_retention: float | None, monthly: pd.Series,
                           data_end: pd.Timestamp, repeat_customer_yearly: float,
-                          bundles: dict | None) -> list[Recommendation]:
+                          bundles: dict | None,
+                          natural_winback: float | None = None) -> list[Recommendation]:
     """3-5 recommendations, each tied to a number and an estimated impact.
 
     repeat_customer_yearly: median yearly spend of customers with 2+ orders
     bundles: summary of the strongest product pairs (see bundle_opportunity)
+    natural_winback: share of lapsed customers who came back WITHOUT a campaign
+                     in the back-test (see validation.py), or None
     """
     recs: list[Recommendation] = []
     s = seg_summary
@@ -103,8 +127,8 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
             impact=(f"Keeping just {pct(ASSUMED_REWARD_RETENTION)} more of their "
                     f"{money(reward_rev)} yearly revenue protects about "
                     f"{money(reward_rev * ASSUMED_REWARD_RETENTION)} a year."),
-            impact_value=reward_rev * ASSUMED_REWARD_RETENTION,
-        ))
+            impact_value=reward_rev * ASSUMED_REWARD_RETENTION, key="reward", short="Loyalty rewards",
+        ).add_range())
 
     # 2. Win back the valuable customers who went quiet
     cant = s.loc["Can't Lose Them"]
@@ -121,9 +145,11 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
             action=("Personal call + strong offer for 'Can't Lose Them'; a 3-step win-back "
                     f"e-mail series for the {int(risk['Customers']):,} 'At Risk' customers."),
             impact=(f"If {pct(ASSUMED_WINBACK_RATE)} of these {int(lapsed_customers):,} customers "
-                    f"return at their old spending level: about {money(gain)} a year."),
-            impact_value=gain,
-        ))
+                    f"return at their old spending level: about {money(gain)} a year."
+                    + (f" This is on top of the {pct(natural_winback)} who came back on their own in our "
+                       "back-test – measure it with a 10% hold-out group." if natural_winback is not None else "")),
+            impact_value=gain, key="winback", short="Win-back e-mails",
+        ).add_range())
 
     # 3. Turn first orders into second orders
     if month1_retention is not None and not np.isnan(month1_retention):
@@ -135,14 +161,14 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
         recs.append(Recommendation(
             title="Fix the second order: onboarding for New Customers and Potential Loyalists",
             finding=(f"Only {pct(month1_retention)} of a new cohort buys again in the following "
-                     "month on average - most customers are lost right after the first order."),
+                     "month on average – most customers are lost right after the first order."),
             action=(f"Send the {int(recent):,} recent first-time and occasional buyers an onboarding "
                     "series with a second-order incentive within 30 days."),
             impact=(f"Turning {ASSUMED_RETENTION_LIFT * 100:.0f} more in every 100 of them into repeat "
                     f"customers = about {extra_customers:,.0f} customers x {money(repeat_customer_yearly)} "
                     f"(median yearly spend of a repeat customer) = {money(gain)} a year."),
-            impact_value=gain,
-        ))
+            impact_value=gain, key="retention", short="Second-order onboarding",
+        ).add_range())
 
     # 4. Plan for the autumn peak
     if len(monthly) >= 3:
@@ -157,8 +183,8 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
             impact=(f"Each year September-November is worth {money(season['sep_nov_yearly'])}; "
                     f"a {pct(ASSUMED_PEAK_LIFT)} lift from earlier campaigns = "
                     f"{money(season['sep_nov_yearly'] * ASSUMED_PEAK_LIFT)} a year."),
-            impact_value=season["sep_nov_yearly"] * ASSUMED_PEAK_LIFT,
-        ))
+            impact_value=season["sep_nov_yearly"] * ASSUMED_PEAK_LIFT, key="peak", short="Earlier autumn campaigns",
+        ).add_range())
 
     # 5. Cross-sell products that are bought together
     if bundles:
@@ -169,10 +195,10 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
                      f"{bundles['n_pairs']} strong pairs like this exist."),
             action="Show 'frequently bought together' bundles in the shop and in every campaign e-mail.",
             impact=(f"If {pct(ASSUMED_CROSS_SELL_UPTAKE)} of the orders that contain only one product of "
-                    f"these {bundles['n_pairs']} pairs add the other: about {money(bundles['extra_revenue'])} "
-                    "over the period."),
-            impact_value=bundles["extra_revenue"],
-        ))
+                    f"these {bundles['n_pairs']} pairs add the other: about "
+                    f"{money(bundles['extra_revenue'] / years)} a year."),
+            impact_value=bundles["extra_revenue"] / years, key="bundle", short="Product bundles",
+        ).add_range())
     return recs
 
 

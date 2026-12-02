@@ -73,7 +73,7 @@ def stream_email(brief: str, api_key: str | None) -> Iterator[str]:
     client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=90.0)
     with client.beta.messages.stream(
         model=MODEL,
-        max_tokens=4000,
+        max_tokens=16000,   # thinking is always on and counts here; the e-mail itself is short
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": brief}],
         output_config={"effort": "low"},          # short, simple writing task
@@ -124,14 +124,14 @@ def template_email(stats: dict, offer: str, tone: str) -> str:
         subject = "A thank-you for being one of our best customers"
         opening = ("You are one of our most valued trade customers, and we want to say thank you "
                    "for your continued orders.")
-        middle = f"Your shoppers clearly love {product_line} - we have fresh stock ready for you."
+        middle = f"Your shoppers clearly love {product_line} – we have fresh stock ready for you."
     elif action == "Win back":
-        subject = "We miss you - your favourite ranges are back in stock"
+        subject = "We miss you – your favourite ranges are back in stock"
         opening = ("It has been a while since your last order, and we would love to welcome you back.")
         middle = f"Many of the lines you ordered before, such as {product_line}, are in stock now."
     elif action == "Nurture":
         subject = "Ideas for your next order"
-        opening = "Thank you for ordering with us recently - we hope your customers loved the range."
+        opening = "Thank you for ordering with us recently – we hope your customers loved the range."
         middle = f"Shops like yours often re-order {product_line}. Here are a few ideas for your shelves."
     else:
         subject = "What's new in our giftware range"
@@ -142,7 +142,7 @@ def template_email(stats: dict, offer: str, tone: str) -> str:
                  "Professional": "", "Friendly": " We would love to hear from you."}.get(tone, "")
     return (
         f"**Subject:** {subject}\n\n"
-        f"**Preview:** {stats['segment']} - a note from our customer team\n\n"
+        f"**Preview:** {stats['segment']} – a note from our customer team\n\n"
         f"Dear customer,\n\n{opening}\n\n{middle}{tone_note}{offer_line}\n\n"
         f"**Browse the latest range and place your order today.**\n\n"
         f"Kind regards,\nThe Customer Team"

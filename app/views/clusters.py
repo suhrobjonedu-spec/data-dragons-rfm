@@ -16,7 +16,7 @@ ui.page_header(
     "**Features:** Recency, Frequency and Monetary, each `log(1 + x)`-transformed (they are very "
     "skewed: a few wholesalers spend 100x the median) and then scaled with `StandardScaler` so the "
     "three count equally.",
-    "Do the K-means clusters agree with the rule-based segments - where do they agree, and where not?",
+    "Do the K-means clusters agree with the rule-based segments – where do they agree, and where not?",
 )
 ui.filter_note(f.label)
 if len(rfm) < 50:
@@ -63,7 +63,7 @@ ui.kpi_row([
              "compared with the full model (train/test check)."},
 ])
 st.caption(
-    f"**In plain words:** the clusters are stable - a model trained on 80% of customers puts "
+    f"**In plain words:** the clusters are stable – a model trained on 80% of customers puts "
     f"{stab['same_cluster_share']:.0%} of the {stab['test_customers']:,} unseen customers in the same "
     f"cluster as the full model. For {comp['agreement']:.0%} of customers, K-means and our rules "
     "recommend the same marketing action."
@@ -76,7 +76,7 @@ ui.chart(charts.cluster_profile(prof),
          f"{prof.loc[1, 'Frequency']:.0f} orders, £{prof.loc[1, 'Monetary']:,.0f} spend (medians).",
          key="profile")
 ui.chart(charts.cluster_facets(res["rfm"], prof),
-         "Clusters split mainly along recency (left vs right) and spend (up vs down) - the same two "
+         "Clusters split mainly along recency (left vs right) and spend (up vs down) – the same two "
          "dimensions our rule grid uses.",
          key="facets")
 
@@ -112,7 +112,7 @@ with cB:
     else:
         lines = []
         for _, r in dis.head(4).iterrows():
-            lines.append(f"- **{int(r['Customers']):,} {r['Segment']}** customers (rules: *{r['SegmentAction']}*) "
+            lines.append(f"- **{int(r['Customers']):,}** customers from **{r['Segment']}** (rules: *{r['SegmentAction']}*) "
                          f"sit in **C{r['Cluster']} · {r['ClusterName']}** (cluster action: *{r['ClusterAction']}*)")
         st.markdown("\n".join(lines))
         example = ""
@@ -128,7 +128,7 @@ with cB:
 st.info(
     "**What we do with it:** the rules stay our operational segments (easy to explain and "
     "stable month to month), and K-means is the check. Where they disagree we use K-means to "
-    "**prioritise inside a segment** - e.g. send the costly win-back offer first to the At Risk "
+    "**prioritise inside a segment** – e.g. send the costly win-back offer first to the At Risk "
     "customers that K-means groups with the lapsed *high-value* cluster.",
     icon=":material/verified:",
 )

@@ -69,3 +69,31 @@ def cross_sell_opportunity(pairs_row: pd.Series, tx: pd.DataFrame, uptake: float
         "avg_b_line": avg_b_line,
         "extra_revenue": a_only * uptake * avg_b_line,
     }
+
+
+def suggest_for_customer(pairs: pd.DataFrame, bought_codes: set[str], n: int = 5,
+                         min_lift: float = 2.0) -> pd.DataFrame:
+    """'Next best product': products often bought together with what this customer already buys,
+    but that the customer has never ordered.
+
+    For a pair (A, B) where the customer buys A but never B, the score is the confidence A -> B
+    (share of all orders with A that also contain B). Each suggestion keeps its strongest reason.
+    """
+    if pairs.empty or not bought_codes:
+        return pd.DataFrame(columns=["Suggested product", "Because they buy", "Confidence", "Lift"])
+    strong = pairs[pairs["Lift"] >= min_lift]
+    forward = strong[strong["CodeA"].isin(bought_codes) & ~strong["CodeB"].isin(bought_codes)]
+    reverse = strong[strong["CodeB"].isin(bought_codes) & ~strong["CodeA"].isin(bought_codes)]
+    candidates = pd.concat([
+        pd.DataFrame({"Code": forward["CodeB"], "Suggested product": forward["ProductB"],
+                      "Because they buy": forward["ProductA"], "Confidence": forward["ConfidenceAtoB"],
+                      "Lift": forward["Lift"]}),
+        pd.DataFrame({"Code": reverse["CodeA"], "Suggested product": reverse["ProductA"],
+                      "Because they buy": reverse["ProductB"], "Confidence": reverse["ConfidenceBtoA"],
+                      "Lift": reverse["Lift"]}),
+    ])
+    if candidates.empty:
+        return candidates.drop(columns="Code")
+    best = (candidates.sort_values("Confidence", ascending=False)
+            .drop_duplicates("Code").head(n).reset_index(drop=True))
+    return best.drop(columns="Code")

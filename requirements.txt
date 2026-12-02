@@ -1,17 +1,17 @@
-# App (tested with Python 3.14, Streamlit 1.67, pandas 3.1, plotly 7.2, scikit-learn 1.9)
-streamlit>=1.67
-pandas>=3.0
-numpy>=2.0
-plotly>=7.0
-scikit-learn>=1.6
-scipy>=1.13
-pyarrow>=17
-anthropic>=2.0
+# Exact versions the app, notebook and tests were checked with (Python 3.11-3.13).
+# Pinned so the app behaves the same on every laptop and on Streamlit Community Cloud.
 
-# Data preparation (reads the UCI Excel file) and the notebook
-openpyxl>=3.1
-matplotlib>=3.9
-seaborn>=0.13
+# App
+streamlit==1.68.0
+pandas==3.0.5
+numpy==2.5.3
+plotly==7.2.0
+scikit-learn==1.9.1
+scipy==1.18.1
+pyarrow==26.0.1
+anthropic==2.16.0
 
-# Tests
-pytest>=8
+# Data preparation (reads the UCI Excel file) and the notebook's static charts
+openpyxl==3.1.5
+matplotlib==3.11.2
+seaborn==0.13.2

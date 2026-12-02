@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from sklearn.datasets import make_blobs
 
-from core import basket, clustering, cohort, insights, llm, rfm
+from core import basket, clustering, cohort, export, insights, llm, rfm, validation
 from core.cleaning import clean_transactions
 from core.config import CLEAN_PARQUET, SEGMENT_ACTION, SEGMENT_GRID, SEGMENTS
 
@@ -196,6 +196,95 @@ def test_nice_name_keeps_apostrophes():
 
 
 # ---------------------------------------------------------------------------
+# Back-test and chi-square
+# ---------------------------------------------------------------------------
+def test_backtest_uses_only_the_past_and_scores_the_future():
+    rows = []
+    # 30 loyal customers: an order every month, also after the cut-off
+    for c in range(1, 31):
+        for m in range(1, 13):
+            rows.append((c * 100 + m, c, f"2011-{m:02d}-05", 50.0))
+    # 30 one-off customers: one order in January, never again
+    for c in range(31, 61):
+        rows.append((c * 100, c, "2011-01-05", 5.0))
+    tx = pd.DataFrame(rows, columns=["Invoice", "CustomerID", "InvoiceDate", "Revenue"])
+    tx["InvoiceDate"] = pd.to_datetime(tx["InvoiceDate"])
+    tx["Country"] = "United Kingdom"
+
+    result = validation.backtest(tx, pd.Timestamp("2011-07-01"), months=6)
+    cust = result["customers"]
+    assert len(cust) == 60
+    # nothing after the cut-off leaks into the segment inputs
+    assert cust["Frequency"].max() == 6
+    assert cust.loc[1, "NextOrders"] == 6 and cust.loc[31, "NextOrders"] == 0
+    assert cust.loc[range(1, 31), "CameBack"].all() and not cust.loc[range(31, 61), "CameBack"].any()
+    # segment and coming back are clearly linked
+    test = result["test"]
+    assert test["p_value"] < 0.001
+    assert 0.9 <= test["cramers_v"] <= 1.0
+    assert result["by_segment"]["Customers"].sum() == 60
+
+
+def test_segment_migration_rows_add_up():
+    tx = pd.read_parquet(CLEAN_PARQUET) if CLEAN_PARQUET.exists() else None
+    if tx is None:
+        pytest.skip("run scripts/prepare_data.py first")
+    customers = tx[~tx["IsGuest"]]
+    cutoff = validation.default_cutoff(tx["InvoiceDate"].max())
+    mig = validation.segment_migration(customers, cutoff)
+    before = customers[customers["InvoiceDate"] < cutoff]["CustomerID"].nunique()
+    assert mig["counts"].to_numpy().sum() == before          # every existing customer counted once
+    rows = mig["row_share"].dropna(how="all").sum(axis=1)
+    assert np.allclose(rows, 1.0)
+    assert 0 < mig["stayed"] < 1
+    # Lost customers rarely come back to the top segments
+    assert mig["row_share"].loc["Lost", "Champions"] < 0.05
+
+
+def test_campaign_pack_flags_the_funded_customers():
+    from io import BytesIO
+    toy = rfm.build_rfm_table(_toy_transactions())
+    summary = rfm.segment_summary(toy)
+    plan = insights.plan_budget(summary, 1.0, 1_000, {"Reward": 10, "Win back": 5, "Nurture": 0, "Let go": 0},
+                                {"Reward": 0.05, "Win back": 0.1, "Nurture": 0, "Let go": 0})
+    lists = export.customer_lists(toy, plan)
+    assert sum(len(t) for t in lists.values()) == len(toy)              # every customer in exactly one list
+    funded = plan.set_index("Segment")["Customers funded"]
+    flagged = pd.concat(lists.values()).groupby("Segment")["In budget"].sum()
+    for seg, n in flagged.items():
+        assert n == funded.get(seg, 0)
+    book = pd.read_excel(BytesIO(export.campaign_workbook(toy, plan, {"Budget": "£1,000"}, "toy")), sheet_name=None)
+    assert {"Plan", "Reward", "Win back", "Nurture", "Let go"} <= set(book)
+
+
+def test_recommendations_have_a_range():
+    rec = insights.Recommendation("t", "f", "a", "Impact.", 100.0, key="winback").add_range()
+    assert rec.low < rec.impact_value < rec.high
+    assert rec.low == pytest.approx(50.0) and rec.high == pytest.approx(150.0)
+
+
+def test_next_best_product_skips_what_the_customer_already_buys():
+    pairs = pd.DataFrame({
+        "CodeA": ["A", "A", "C"], "CodeB": ["B", "C", "D"], "ProductA": ["a", "a", "c"],
+        "ProductB": ["b", "c", "d"], "ConfidenceAtoB": [0.6, 0.4, 0.9], "ConfidenceBtoA": [0.5, 0.3, 0.2],
+        "Lift": [5.0, 3.0, 8.0], "Together": [50, 40, 60]})
+    offer = basket.suggest_for_customer(pairs, {"A", "C"})
+    assert set(offer["Suggested product"]) == {"b", "d"}       # never suggests A or C, already bought
+    assert offer.iloc[0]["Suggested product"] == "d"           # highest confidence first
+
+
+def test_default_cutoff_leaves_six_months():
+    end = pd.Timestamp("2011-12-09 12:50")
+    assert validation.default_cutoff(end) == pd.Timestamp("2011-06-10")
+
+
+def test_p_value_words():
+    assert "0.001" in validation.describe_p_value(1e-9)
+    assert validation.describe_strength(0.51) == "very strong"
+    assert validation.describe_strength(0.05) == "weak"
+
+
+# ---------------------------------------------------------------------------
 # Checks on the real cleaned file (skipped if it has not been built yet)
 # ---------------------------------------------------------------------------
 real = pytest.mark.skipif(not CLEAN_PARQUET.exists(), reason="run scripts/prepare_data.py first")
@@ -221,3 +310,13 @@ def test_real_rfm_segments_cover_everyone():
     assert len(table) == tx["CustomerID"].nunique()
     assert table["Segment"].notna().all()
     assert table["Monetary"].sum() == pytest.approx(tx.loc[~tx["IsGuest"], "Revenue"].sum())
+
+
+@real
+def test_real_backtest_ranks_segments():
+    tx = pd.read_parquet(CLEAN_PARQUET)
+    result = validation.backtest(tx[~tx["IsGuest"]], validation.default_cutoff(tx["InvoiceDate"].max()))
+    seg = result["by_segment"]
+    assert seg.loc["Champions", "ReturnRate"] > seg.loc["Loyal Customers", "ReturnRate"] > seg.loc["Lost", "ReturnRate"]
+    assert result["test"]["p_value"] < 0.001
+    assert result["test"]["min_expected"] >= 5            # the chi-square condition holds

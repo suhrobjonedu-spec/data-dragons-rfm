@@ -17,7 +17,7 @@ ui.page_header(
 tx = state.load_transactions()
 st.subheader("Data source")
 st.markdown(
-    "**Online Retail II** - UCI Machine Learning Repository (Chen, D., 2019), "
+    "**Online Retail II** – UCI Machine Learning Repository (Chen, D., 2019), "
     "[archive.ics.uci.edu/dataset/502](https://archive.ics.uci.edu/dataset/502/online+retail+ii). "
     "All transactions of a UK-based online giftware retailer (many customers are wholesalers), "
     "1 Dec 2009 – 9 Dec 2011, in one Excel file with two sheets. We use **both years**.  \n"
@@ -28,15 +28,14 @@ st.markdown(
 
 st.subheader("Cleaning log")
 log = state.load_cleaning_log()
-st.dataframe(log.drop(columns=["Detail"]), hide_index=True, width="stretch",
-             column_config={"Step": st.column_config.NumberColumn(width="small"),
-                            "Cleaning step": st.column_config.TextColumn(width="medium"),
-                            "Reason": st.column_config.TextColumn(width="large"),
-                            "Rows before": st.column_config.NumberColumn(format="localized", width="small"),
-                            "Rows after": st.column_config.NumberColumn(format="localized", width="small"),
-                            "Rows removed": st.column_config.NumberColumn(format="localized", width="small")})
+# A static table wraps long text, so every reason can be read in full (11 rows).
+num_cols = ["Rows before", "Rows after", "Rows removed"]
+log_view = (log.drop(columns=["Detail"]).style
+            .format("{:,}", subset=num_cols)
+            .set_properties(subset=num_cols + ["Step"], **{"text-align": "right"}))
+st.table(log_view, hide_index=True, border="horizontal")
 with st.expander("What happened in each step (details)", icon=":material/fact_check:"):
-    st.markdown("\n".join(f"{int(r['Step'])}. **{r['Cleaning step']}** - {r['Detail']}" for _, r in log.iterrows()))
+    st.markdown("\n".join(f"{int(r['Step'])}. **{r['Cleaning step']}** – {r['Detail']}" for _, r in log.iterrows()))
 removed = log[log["Rows removed"] > 0]
 fig = go.Figure(go.Bar(
     x=removed["Rows removed"][::-1], y=[f"{s}. {n}" for s, n in zip(removed["Step"], removed["Cleaning step"])][::-1],
@@ -58,7 +57,7 @@ st.subheader("Data dictionary (clean file)")
 st.dataframe(pd.DataFrame([
     ("Invoice", "Order number. Cancellations ('C…') were removed."),
     ("StockCode", "Product code, upper-cased."),
-    ("Description", "Product name - one name per product (the most common spelling)."),
+    ("Description", "Product name – one name per product (the most common spelling)."),
     ("Quantity", "Units on the order line (> 0)."),
     ("InvoiceDate", "Date and time of the order."),
     ("Price", "Unit price in pounds sterling (> 0)."),

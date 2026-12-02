@@ -97,7 +97,7 @@ with c3:
     ui.chart(
         charts.rfm_scatter(rfm, selected),
         "Selected customers in blue: the further left (recent) and higher (big spend) a dot is, "
-        "the more valuable the customer - that corner is where the Champions live.",
+        "the more valuable the customer – that corner is where the Champions live.",
         key="scatter",
     )
 with c4:
@@ -115,7 +115,7 @@ with c4:
     ui.chart(
         charts.revenue_by_action(monthly_action),
         f"Customers who now need a win-back e-mail brought {lost_share:.0%} of revenue in the first "
-        "half of the period - that is the revenue walking out of the door.",
+        "half of the period – that is the revenue walking out of the door.",
         key="by_action",
     )
 
@@ -179,14 +179,14 @@ with c6:
     share = top_share_of_revenue(rfm["Monetary"], 0.2)
     ui.chart(
         charts.pareto_chart(pareto_curve(rfm["Monetary"]), share),
-        f"The top 20% of customers bring {share:.0%} of revenue - losing a few of them hurts "
+        f"The top 20% of customers bring {share:.0%} of revenue – losing a few of them hurts "
         "more than losing hundreds of small buyers.",
         key="pareto",
     )
 ui.chart(
     charts.segment_treemap(summary),
     "Large pale tiles are many low-value customers (Lost); small dark tiles are few but valuable "
-    "customers - the Reward group is small in headcount but carries the business.",
+    "customers – the Reward group is small in headcount but carries the business.",
     key="treemap",
 )
 summary_view = summary.reset_index().rename(columns={"AvgRecency": "Avg days since last order",

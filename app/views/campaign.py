@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from core import charts, insights, llm
+from core import charts, export, insights, llm
 from core.insights import nice_name
 from core.config import ACTION_COLOR, SEGMENT_ACTION, SEGMENT_DESCRIPTION, SEGMENT_PLAYBOOK, SEGMENTS
 from core.rfm import segment_summary
@@ -31,7 +31,7 @@ years = insights.years_between(f.start, min(f.end, state.data_end()))
 # =============================================================================
 st.subheader("1 · Split the budget")
 with st.container(border=True):
-    st.markdown("**Planning assumptions** - change them to match your own costs and past campaign results.")
+    st.markdown("**Planning assumptions** – change them to match your own costs and past campaign results.")
     a1, a2, a3, a4 = st.columns(4)
     budget = a1.number_input("Total budget (£)", min_value=1_000, max_value=1_000_000, value=30_000,
                              step=1_000, key="bp_budget")
@@ -92,8 +92,25 @@ with c2:
         "3. Segments are funded from the highest return per £1 down until the budget runs out.\n"
         "4. Nurture and Let go segments get no paid budget (unless nurture is switched on above)."
     )
-    st.caption("These are planning assumptions, not measured campaign results - run an A/B test "
+    st.caption("These are planning assumptions, not measured campaign results – run an A/B test "
                "(hold back 10% of each segment) to measure the real uplift.")
+    assumptions = {
+        "Total budget": f"£{budget:,.0f}",
+        "Reward cost per customer": f"£{cost_reward:,.2f}",
+        "Win-back cost per customer": f"£{cost_win:,.2f}",
+        "Nurture cost per customer": f"£{cost_nur:,.2f}" if fund_nurture else "not funded",
+        "Reward: extra yearly revenue kept": f"{up_reward:.0%}",
+        "Win back: customers who return": f"{up_win:.0%}",
+        "Nurture: revenue uplift": f"{up_nur:.0%}" if fund_nurture else "not funded",
+        "Note": "Planning assumptions, not measured results. Keep a 10% hold-out group in each list.",
+    }
+    # Built only when the button is clicked (about a second), not on every slider move
+    st.download_button("Download the campaign pack (Excel)", type="primary",
+                       data=lambda: export.campaign_workbook(rfm, plan, assumptions, f.label),
+                       file_name="campaign_pack.xlsx", icon=":material/table_view:", on_click="ignore",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                       help="One workbook: the plan and assumptions, then one sheet per action with the customer "
+                            "list (best first) and an 'In budget' flag for the customers this budget can pay for.")
     st.download_button("Download the plan (CSV)", data=ui.to_csv_bytes(plan), file_name="budget_plan.csv",
                        mime="text/csv", icon=":material/download:", on_click="ignore")
 
@@ -146,7 +163,7 @@ with col_a:
     if api_key:
         st.caption(f":material/check_circle: API key found · model `{llm.MODEL}`")
     else:
-        st.caption(":material/info: No API key - the button gives a template e-mail built from the same numbers.")
+        st.caption(":material/info: No API key – the button gives a template e-mail built from the same numbers.")
 
 # Facts about the chosen segment that go into the prompt
 members = rfm[rfm["Segment"].astype(str) == seg]
@@ -175,11 +192,13 @@ with col_b:
         ui.empty_state("This segment has no customers in the current filters.")
     elif st.button("Draft the e-mail", type="primary", icon=":material/auto_awesome:", key="em_go"):
         st.session_state.pop("email_text", None)
+        just_streamed = False
         if api_key:
             try:
                 with st.container(border=True):
                     text = st.write_stream(llm.stream_email(brief, api_key))
                 st.session_state["email_text"] = text
+                just_streamed = True
                 st.session_state["email_source"] = f"Claude ({llm.MODEL})"
             except Exception as exc:          # show a clear message instead of a stack trace
                 st.error(llm.friendly_error(exc), icon=":material/error:")
@@ -189,12 +208,21 @@ with col_b:
             st.session_state["email_text"] = llm.template_email(stats, offer, tone)
             st.session_state["email_source"] = "template (no API key)"
         st.session_state["email_segment"] = seg
+        st.session_state["email_streamed_now"] = just_streamed
+    else:
+        st.session_state["email_streamed_now"] = False
 
     if st.session_state.get("email_text") and st.session_state.get("email_segment") == seg:
-        if not st.session_state.get("email_source", "").startswith("Claude"):
+        # A draft that was streamed in this run is already on screen; otherwise show the saved one.
+        if not st.session_state.get("email_streamed_now"):
             with st.container(border=True):
                 st.markdown(st.session_state["email_text"])
         st.caption(f"Source: {st.session_state['email_source']}. Check every fact and offer before sending.")
         st.download_button("Download the draft (.md)", data=st.session_state["email_text"].encode("utf-8"),
                            file_name=f"email_{seg.lower().replace(' ', '_').replace(chr(39), '')}.md",
                            mime="text/markdown", icon=":material/download:", on_click="ignore")
+    elif len(members):
+        with st.container(border=True):
+            st.markdown(":material/mail: **The draft appears here.**")
+            st.caption(f"One e-mail for the {len(members):,} *{seg}* customers, written from the brief above. "
+                       "Change the offer, tone or language on the left, then click the button.")

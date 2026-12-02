@@ -2,13 +2,21 @@
 
 **Team 3 · Data Dragons** · Programming for Business Analytics (400244-001) · Final group project
 
-An interactive Streamlit app that answers the Marketing Manager's question:
+![CI](https://github.com/suhrobjonedu-spec/data-dragons-rfm/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue)
+![Streamlit](https://img.shields.io/badge/app-Streamlit-ff4b4b)
 
-> *We have one budget for loyalty rewards and win-back e-mails. Who deserves which?*
+> **The client's question.** A UK online giftware retailer that sells mainly to wholesalers has **one budget** for
+> loyalty rewards and win-back e-mails. *Who deserves which?*
 
-Data: **Online Retail II** (UCI Machine Learning Repository) — every transaction of a UK online
-giftware retailer that sells mainly to wholesalers, 1 Dec 2009 – 9 Dec 2011 (both years used).
-Required method: **K-means clustering** (scikit-learn) on scaled R, F and M values.
+**Our answer in one line:** give the loyalty budget to the 2,074 Champions and Loyal Customers (36% of customers,
+82% of revenue), the win-back budget to *Can't Lose Them* first and *At Risk* second, cheap automated e-mails to the
+newer customers, and nothing paid to *Lost* — and we show, with a back-test and a chi-square test, that these segments
+would have picked the right customers six months in advance.
+
+**Live demo:** _add the Streamlit Community Cloud link here after deploying (see "Deploy")._
+
+![Executive summary](docs/screenshots/home.png)
 
 ---
 
@@ -17,102 +25,156 @@ Required method: **K-means clustering** (scikit-learn) on scaled R, F and M valu
 | Finding | Number |
 |---|---|
 | Clean data | 997,159 order lines · 39,251 orders · 5,839 customers · £19.04M revenue |
-| Top 20% of customers bring | **77%** of customer revenue (Pareto) |
-| Champions | 21% of customers → **68%** of revenue |
-| Reward pool (Champions + Loyal) | 2,074 customers → 82% of revenue |
-| Win-back pool (Can't Lose Them + At Risk) | 1,225 customers |
-| Month-1 repeat rate of a new cohort | **23%** (flat at 19–25% for 12 months) |
-| Peak season | **November** (1.8× an average month); Sep–Nov = 37% of revenue |
-| K-means | k = 4 (elbow 3–4, silhouette 0.36) → 4 clusters that map to the 4 actions; 66% action agreement with the rules, ARI 0.42, 97% stable on unseen customers |
-
-The app's **Executive summary** page turns these into five recommendations, each with a number from
-the data and an estimated impact (all numbers update with the filters).
+| Q1 Peak season | **November** (1.8× an average month); September–November = 37% of revenue |
+| Q2 Markets and products | UK = 85% of revenue; Ireland, Netherlands, Germany lead abroad; top 10 of 4,680 products = 8% |
+| Q3 Segments | Champions = 21% of customers → **68%** of revenue |
+| Q4 Top 20% of customers bring | **77%** of customer revenue |
+| Q5 Cohort retention | only **23%** of a new cohort buys again the next month (23% / 25% after 2 / 3 months) |
+| K-means (required method) | k = 4 (elbow 3–4, silhouette 0.36); 66% same action as the rules, ARI 0.42; 97% stable on unseen customers |
+| **Back-test** (segment on data before 10 Jun 2011, check the next 6 months) | **90%** of Champions came back vs **17%** of Lost; Champions brought 73% of the next 6 months' revenue |
+| **Chi-square test** (segment × came back) | χ² = 1,297, p < 0.001, Cramér's V = 0.51 (very strong link) |
+| Natural win-back | 39% of lapsed customers came back with no campaign → judge campaigns against a hold-out group |
+| Segment migration (6 months) | 68% of Champions stayed Champions; **30% of Loyal Customers slid into win-back segments** – the early-warning group |
+| Value of the 5 recommendations | ≈ £536K a year (£230K–£842K under conservative/optimistic assumptions) |
 
 ---
 
-## What the app does (brief → app)
+## What is in the repository
 
-| Brief requirement | Where |
+| Deliverable (handbook §1.1) | Where | Status |
+|---|---|---|
+| 1. Jupyter notebook | [`notebook/data_dragons_rfm.ipynb`](notebook/data_dragons_rfm.ipynb) — runs top to bottom (checked in CI) | ✅ |
+| 2. Interactive app | [`app/`](app) — Streamlit, 10 pages, filters, KPIs, 25+ charts, CSV downloads | ✅ |
+| 3. Short report (4–6 pages) | `report.pdf` — outline and figures ready: [`docs/report_outline.md`](docs/report_outline.md), [`reports/figures/`](reports/figures) | ✍️ team writes |
+| 4. Slide deck (12 min) | `slides.pdf` — plan and demo script: [`docs/slides_outline.md`](docs/slides_outline.md) | ✍️ team writes |
+| 5. AI use log | `ai_log.pdf` — draft: [`docs/ai_log.md`](docs/ai_log.md) | ✍️ team completes |
+| 6. Contribution sheet | [`docs/contribution_sheet.md`](docs/contribution_sheet.md) | ✍️ team fills in and signs |
+| Q&A preparation | [`docs/qa_prep.md`](docs/qa_prep.md) — likely questions and where the answer is in the code | 📌 |
+
+### Minimum analysis standard (handbook §1.3) — where each item is
+
+| Requirement | Where |
 |---|---|
-| Choose a **segment, country and date range** | Sidebar: date range (months) + market + countries; segment pills on *Segment explorer* |
+| ≥ 6 cleaning steps with a log (step, reason, rows before/after) | 11 steps — `app/core/cleaning.py`, notebook §2, app *Data & method* |
+| ≥ 5 business questions | Q1–Q5 in the notebook §3 and in the app (see the table on the *Executive summary*) |
+| ≥ 10 charts, ≥ 5 types, titles, axis labels, one-sentence takeaway | Notebook: 18 charts, 12 types, a computed takeaway under each; app: a takeaway under every chart |
+| merge / pivot_table / melt | `pd.merge` (notebook Q3), `pivot_table` (cohorts, seasonality, revenue by action), `melt` (notebook Q1, Q3) |
+| Time-based analysis | `resample("MS")` + `rolling(3)` (Q1) |
+| Own function applied to the data | `score_1_to_5()` and `assign_segment()` in `app/core/rfm.py` (and every cleaning step) |
+| One step beyond description | K-means (scikit-learn) with elbow + silhouette, compared with the rules; **plus** a chi-square test (SciPy) |
+| ≥ 3 recommendations with a number and an impact | 5 recommendations — notebook §7 and the app's *Executive summary* |
+| matplotlib, seaborn and ≥ 2 interactive Plotly charts | Notebook (matplotlib + seaborn static, 2 Plotly); the app is all Plotly |
+| Stretch goals | Products bought together (support, confidence, lift) and an LLM button that drafts a segment e-mail |
+
+---
+
+## The app (brief → app)
+
+| Brief requirement | Where in the app |
+|---|---|
+| Choose a **segment, country and date range** | Sidebar: date range + market + countries; segment pills on *Segment explorer* |
 | Segment's **size, revenue share, average order value** | KPI cards on *Segment explorer* |
-| ≥ 4 charts incl. **segment comparison** and **cohort heatmap** | *Segment explorer*: segment comparison, cohort heatmap, customer scatter, revenue by group, rule grid, Pareto curve, treemap |
+| ≥ 4 charts incl. **segment comparison** and **cohort heatmap** | *Segment explorer*: comparison, cohort heatmap, customer scatter, revenue by group, rule grid, Pareto, treemap |
 | **Table of top customers** in the chosen segment | *Segment explorer* (10–100 rows) |
-| **Download filtered data as CSV** | Customers, order lines, cohorts, clusters, pairs, budget plan, cleaning log |
-| Q1 monthly sales, `resample`, peak season | *Sales & seasonality* (3-month rolling average, year-on-year lines) |
-| Q2 countries and products | *Sales & seasonality* (world map, top countries, top products, weekday × hour) |
-| Q3 RFM, own scoring function, segments | `score_1_to_5()` and `assign_segment()` in `app/core/rfm.py`; *Segment explorer* |
-| Q4 top-20% share | Pareto curve + KPI |
-| Q5 cohort retention 1/2/3 months, heatmap | *Cohort retention* (built with `pivot_table`) |
-| Required method: K-means, elbow, compare with rules | *K-means clustering*: elbow + silhouette, k slider, profiles, small multiples, Sankey, crosstab, agree/disagree text, train/test stability check |
-| Stretch 1: products bought together | *Bought together*: support, confidence, lift, product look-up, bundle value |
-| Stretch 2: LLM button drafting a marketing e-mail | *Budget planner & AI e-mail*: Claude (Anthropic API), works offline with a template |
-| The client's decision | *Budget planner*: splits one budget between rewards and win-back by return per £1 |
+| **Download filtered data as CSV** | Customers, order lines, cohorts, clusters, pairs, budget plan, back-test, cleaning log |
+| Required method: K-means, elbow, compare with rules | *K-means clustering*: elbow + silhouette, k slider, profiles, Sankey, crosstab, agree/disagree, stability |
+| Does it work? | *Back-test & chi-square*: segment on the past, score the next 6 months, chi-square test, segment migration |
+| One customer before a call | *Customer look-up*: scores, segment, cluster, monthly spend, favourite products, **what to offer next** |
+| The client's decision | *Budget planner*: splits one budget between rewards and win-back by return per £1; **Excel campaign pack** with one customer list per action |
+| How sure are the impacts? | *Executive summary*: each recommendation with a conservative–optimistic range |
+| Stretch 1 / 2 | *Bought together* · *AI e-mail* (Claude via the Anthropic API; works offline with a template) |
+
+<table>
+<tr>
+<td><img src="docs/screenshots/segments.png" alt="Segment explorer"></td>
+<td><img src="docs/screenshots/backtest.png" alt="Back-test and chi-square"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/kmeans.png" alt="K-means clustering"></td>
+<td><img src="docs/screenshots/customer.png" alt="Customer look-up"></td>
+</tr>
+</table>
 
 ---
 
 ## Run it
 
+Python 3.11, 3.12 or 3.13.
+
 ### 1. Install (once)
-
-Windows (PowerShell):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-```
 
 macOS / Linux:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements-dev.txt
 ```
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+```
+
+(`requirements.txt` is what the app needs; `requirements-dev.txt` adds pytest and the notebook runner.)
 
 ### 2. Data
 
-The cleaned file `data/processed/transactions_clean.parquet` (7 MB) is included, so the app runs
+The cleaned file `data/processed/transactions_clean.parquet` (7 MB) is included, so the app and the notebook run
 straight away. To rebuild it from the original data:
 
-1. Download `online+retail+ii.zip` from
-   <https://archive.ics.uci.edu/dataset/502/online+retail+ii> and put `online_retail_II.xlsx` in `data/raw/`.
-2. Run `python scripts/prepare_data.py` (about a minute; prints the cleaning log).
+1. Download `online+retail+ii.zip` from <https://archive.ics.uci.edu/dataset/502/online+retail+ii> and put
+   `online_retail_II.xlsx` in `data/raw/`.
+2. Run `python scripts/prepare_data.py` (about a minute; prints the cleaning log). The notebook also re-runs the full
+   cleaning when it finds the raw file.
 
 ### 3. Start the app
 
-```powershell
-.venv\Scripts\streamlit run app\app.py
+```bash
+.venv/bin/streamlit run app/app.py
 ```
 
-Then open <http://localhost:8501>.
+Then open <http://localhost:8501>. (Windows: `.venv\Scripts\streamlit run app\app.py`.)
 
-### 4. Tests
+### 4. Open the notebook
 
-```powershell
-.venv\Scripts\python -m pytest
+```bash
+.venv/bin/python -m jupyter nbconvert --to notebook --execute notebook/data_dragons_rfm.ipynb --output /tmp/check.ipynb
 ```
 
-27 tests: the scoring function, the segment grid, RFM values, every cleaning step on a small
-hand-made table, cohorts, product-pair lift, K-means (finds 4 known groups, stable), the budget
-planner, the e-mail brief, checks on the real cleaned file, and every app page running without errors.
+or open `notebook/data_dragons_rfm.ipynb` in Jupyter / VS Code and *Run All* (about 20 seconds). The static charts are
+also saved as PNG files in `reports/figures/` for the report and the slides.
 
-### 5. AI e-mail (optional)
+### 5. Tests
 
-Without a key the button gives a template e-mail built from the same numbers. To use Claude, either
+```bash
+.venv/bin/python -m pytest
+```
 
-* paste an Anthropic API key into the field on the page (kept only for that browser session), or
-* copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and put the key there, or
-* set the environment variable `ANTHROPIC_API_KEY`.
+37 tests: the scoring function, the segment grid, RFM values, every cleaning step on a small hand-made table, cohorts,
+product-pair lift, K-means (finds 4 known groups, stable), the back-test, the chi-square test and segment migration, the budget planner, the Excel campaign pack, next-best-product suggestions,
+the e-mail brief, checks on the real cleaned file, and every app page running without errors. GitHub Actions runs the
+tests and the notebook on every push.
 
-Model: `claude-opus-5-5`, streamed, low effort (short writing task), with the API's server-side
-fallback switched on (`fallbacks="default"`) so a declined request is retried on a fallback model.
-Claude receives only the numbers shown under *"What we send to Claude"* and is told not to invent facts.
+### 6. AI e-mail (optional)
 
-### 6. Deploy free on Streamlit Community Cloud
+Without a key the button gives a template e-mail built from the same numbers. To use Claude, either paste an Anthropic
+API key into the field on the page (kept only for that browser session), copy `.streamlit/secrets.toml.example` to
+`.streamlit/secrets.toml` and put the key there, or set the environment variable `ANTHROPIC_API_KEY`.
 
-1. Push this folder to a GitHub repository (the raw Excel file is git-ignored; the 7 MB parquet is committed).
-2. On <https://share.streamlit.io> → *Create app* → choose the repository, main file `app/app.py`.
-3. Optional: *Advanced settings → Secrets* → `ANTHROPIC_API_KEY = "..."`.
+Claude receives only the numbers shown under *"What we send to Claude"* and is told not to invent facts. The request
+streams, uses low effort (a short writing task) and the API's server-side fallback (`fallbacks="default"`), so a
+declined request is retried on a fallback model.
+
+### 7. Deploy free on Streamlit Community Cloud
+
+1. On <https://share.streamlit.io> → *Create app* → choose this repository, branch and main file `app/app.py`.
+2. *Advanced settings* → Python 3.13; optional *Secrets* → `ANTHROPIC_API_KEY = "..."`.
+3. Put the app's link at the top of this README and on the first slide (a QR code works well).
+
+The world map on *Sales & seasonality* loads its outlines from the Plotly CDN, so it needs an internet connection;
+every other chart works offline. Record a 1-minute screen video of the demo as a backup for presentation day.
 
 ---
 
@@ -121,21 +183,26 @@ Claude receives only the numbers shown under *"What we send to Claude"* and is t
 ```
 app/
   app.py              entry point: page navigation + global filters
-  core/               analysis code (no Streamlit) - used by the app, the tests and the notebook
+  core/               analysis code (no Streamlit) - used by the app, the notebook and the tests
     config.py         paths, segment grid, colours
     cleaning.py       11-step cleaning pipeline + cleaning log
     rfm.py            RFM table, score_1_to_5(), assign_segment(), Pareto
     clustering.py     K-means: features, elbow, silhouette, naming, comparison, stability
+    validation.py     back-test (segment on the past, score the next 6 months), chi-square test, segment migration
+    export.py         Excel campaign pack (plan + one customer list per action)
     cohort.py         cohort tables (pivot_table) and average retention
-    basket.py         product pairs: support, confidence, lift
+    basket.py         product pairs: support, confidence, lift; next-best product per customer
     insights.py       recommendations + budget planner
     llm.py            Claude e-mail drafting + offline template
     charts.py         all Plotly charts (one visual style)
   ui/                 Streamlit helpers: cached data, sidebar filters, KPI cards, chart cards
   views/              one file per page
+notebook/             data_dragons_rfm.ipynb (the analysis, executed)
+reports/figures/      PNG charts exported by the notebook (for the report and slides)
 data/
   processed/          transactions_clean.parquet, cleaning_log.csv
   raw/                online_retail_II.xlsx (download, git-ignored)
+docs/                 report and slide outlines, AI log draft, contribution sheet, Q&A prep, screenshots
 scripts/prepare_data.py
 tests/
 ```
@@ -160,11 +227,10 @@ tests/
 | 10 | Add Revenue, InvoiceMonth, IsGuest | 997,159 | 997,159 | 0 |
 | 11 | Set guest checkouts aside for customer analysis (kept for sales totals) | 997,159 | 770,398 | 226,761 |
 
-**RFM.** Recency = days from the last order to the day after the window; Frequency = number of
-invoices; Monetary = total revenue. `score_1_to_5()` gives quintile scores where equal values always
-get equal scores (rank method "min"; important because a third of customers ordered once).
-FM = average of F and M (rounded half up). `assign_segment()` maps (R, FM) to 8 segments with a
-monotonic grid:
+**RFM.** Recency = days from the last order to the day after the window; Frequency = number of invoices; Monetary =
+total revenue. `score_1_to_5()` gives quintile scores where equal values always get equal scores (rank method "min";
+important because a third of customers ordered once). FM = average of F and M (rounded half up). `assign_segment()`
+maps (R, FM) to 8 segments with a monotonic grid:
 
 | R \ FM | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -174,35 +240,38 @@ monotonic grid:
 | **2** | Lost | At Risk | At Risk | Can't Lose Them | Can't Lose Them |
 | **1** | Lost | Lost | At Risk | Can't Lose Them | Can't Lose Them |
 
-Segments roll up into four actions: **Reward** (Champions, Loyal), **Win back** (Can't Lose Them,
-At Risk), **Nurture** (Potential Loyalists, New, Need Attention), **Let go** (Lost).
+Segments roll up into four actions: **Reward** (Champions, Loyal), **Win back** (Can't Lose Them, At Risk),
+**Nurture** (Potential Loyalists, New, Need Attention), **Let go** (Lost).
 
-**K-means.** `log1p` (R, F, M are heavily skewed) → `StandardScaler` → K-means (`n_init=10`,
-`random_state=42`) for k = 1…10. The elbow bends at k = 3–4; of those two, k = 4 has the higher
-silhouette (0.36 vs 0.35), and its four clusters line up with the four actions. Agreement with
-the rules is measured three ways: crosstab/Sankey, share of customers whose action matches their
-cluster's action (66%), and the adjusted Rand index (0.42). Stability (train/test idea for an
-unsupervised model): fit on 80% of customers, assign the other 20% → 97% land in the same cluster as
-with the full model. Main disagreement: K-means puts about 500 low-spend *At Risk* customers with
-*Lost*, so the costly win-back offer should go first to the At Risk customers in the lapsed
-high-value cluster.
+**K-means.** `log1p` (R, F, M are heavily skewed) → `StandardScaler` → K-means (`n_init=10`, `random_state=42`) for
+k = 1…10. The elbow bends at k = 3–4; of those two, k = 4 has the higher silhouette (0.36 vs 0.35), and its four
+clusters line up with the four actions. Agreement with the rules is measured three ways: crosstab/Sankey, share of
+customers whose action matches their cluster's action (66%), and the adjusted Rand index (0.42). Stability
+(train/test idea for an unsupervised model): fit on 80% of customers, assign the other 20% → 97% land in the same
+cluster as with the full model. Main disagreement: K-means puts about 500 low-spend *At Risk* customers with *Lost*,
+so the costly win-back offer should go first to the At Risk customers in the lapsed high-value cluster.
 
-**Cohorts.** Cohort = month of the first order (full history); cell = share of the cohort that
-ordered k months later; cells not yet observable stay empty; averages are weighted by cohort size.
+**Back-test and chi-square.** Pick a cut-off date (default 10 Jun 2011), build the RFM segments from the orders
+before it only, and record who ordered in the next 6 months. A chi-square test of independence
+(`scipy.stats.chi2_contingency`) on the 8 × 2 table *segment × came back* tests H0 "the return rate is the same in
+every segment"; Cramér's V measures the strength. Smallest expected count = 62 (the test's condition, ≥ 5, holds).
 
-**Bought together.** Sparse invoice × product matrix of the 400 most-ordered products; pair counts
-= XᵀX; support, confidence and lift.
+**Cohorts.** Cohort = month of the first order (full history); cell = share of the cohort that ordered k months later;
+cells not yet observable stay empty; averages are weighted by cohort size.
+
+**Bought together.** Sparse invoice × product matrix of the 400 most-ordered products; pair counts = XᵀX; support,
+confidence and lift.
 
 ---
 
 ## Design notes
 
-* One visual system for every chart (`app/core/charts.py`): one y-axis per chart, thin marks,
-  hairline grid, a one-sentence takeaway under every chart, numbers behind charts in expanders.
-* Colour follows meaning: blue = Reward, orange = Win back, aqua = Nurture, grey = Let go — the
-  same on every page. These three hues come from a colour-blind-checked palette and pass the
-  all-pairs check, so they are safe even in scatter plots. Heatmaps and the map use a single blue
-  ramp (light = low, dark = high).
+* One visual system for every chart (`app/core/charts.py`, and the same palette in the notebook): one y-axis per
+  chart, thin marks, hairline grid, a one-sentence takeaway under every chart, numbers behind charts in expanders.
+* **Colour follows meaning:** blue = Reward, orange = Win back, aqua = Nurture, grey = Let go — the same on every page,
+  including the K-means clusters (coloured by the action most of their customers get). Heatmaps and the map use a
+  single blue ramp (light = low, dark = high).
+* KPI cards only show an arrow when the number is a real change; context notes ("of revenue") have none.
 
 ## Limitations
 
@@ -211,7 +280,15 @@ ordered k months later; cells not yet observable stay empty; averages are weight
 * The data starts in December 2009, so the Dec 2009 cohort includes long-standing customers.
 * December 2011 is partial (1–9 Dec); it is marked and left out of the seasonality comparison.
 * RFM scores are relative to the customers in the chosen window, so segments change with filters.
-* Impact estimates use stated planning assumptions, not results of real campaigns (A/B test them).
+* Impact estimates use stated planning assumptions, not results of real campaigns; the back-test shows 39% of
+  lapsed customers return on their own, so campaigns must be measured against a hold-out group (A/B test).
+
+## AI use
+
+We used AI assistants (Claude) as a coding assistant and reviewer, as the course policy allows. Every number in the
+app and notebook is computed from the data by code in this repository; the AI log
+([`docs/ai_log.md`](docs/ai_log.md)) lists the important prompts, what we changed or rejected, and the AI mistakes we
+caught.
 
 ## Data source
 

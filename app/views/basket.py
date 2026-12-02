@@ -53,7 +53,7 @@ ui.kpi_row([
 ui.chart(charts.pairs_chart(shown, metric=metric, n=12),
          f"'{nice_name(top['ProductA'])}' and '{nice_name(top['ProductB'])}' appear together in "
          f"{int(top['Together']):,} orders; {top['ConfidenceAtoB']:.0%} of orders with the first also "
-         f"contain the second ({top['Lift']:.1f}x chance) - matching designs and sets sell together.",
+         f"contain the second ({top['Lift']:.1f}x chance) – matching designs and sets sell together.",
          key="pairs")
 
 st.subheader("Look up a product")

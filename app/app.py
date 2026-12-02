@@ -21,11 +21,23 @@ from ui import state  # noqa: E402  (import after set_page_config)
 
 APP_DIR = Path(__file__).parent
 st.logo(str(APP_DIR / "assets" / "logo.svg"), icon_image=str(APP_DIR / "assets" / "icon.svg"), size="large")
-# Slightly smaller KPI numbers so six cards fit on one row of a laptop screen.
+# Small layout touches: less empty space above the page title, KPI numbers that fit
+# six cards on one laptop row, tabular figures so numbers line up in cards and tables.
 st.markdown(
     """<style>
-    [data-testid="stMetricValue"] {font-size: 1.65rem;}
+    [data-testid="stMainBlockContainer"] {padding-top: 2.6rem; padding-bottom: 4rem;
+                                          padding-left: 3rem; padding-right: 3rem;}
+    [data-testid="stMetricValue"] {font-size: 1.65rem; font-variant-numeric: tabular-nums;}
     [data-testid="stMetricLabel"] p {font-size: 0.85rem;}
+    /* Labels and notes wrap instead of being cut off with "…" on projector-size screens */
+    [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * {
+        white-space: normal !important; overflow: visible !important; text-overflow: clip !important;}
+    @media (max-width: 1440px) {
+        [data-testid="stMainBlockContainer"] {padding-left: 2rem; padding-right: 2rem;}
+        [data-testid="stMetricValue"] {font-size: 1.45rem;}
+    }
+    [data-testid="stTable"] td {font-variant-numeric: tabular-nums;}
+    h1 {letter-spacing: -0.02em;}
     </style>""",
     unsafe_allow_html=True,
 )
@@ -43,9 +55,11 @@ pages = {
         st.Page("views/segments.py", title="Segment explorer", icon=":material/groups:"),
         st.Page("views/sales.py", title="Sales & seasonality", icon=":material/trending_up:"),
         st.Page("views/cohorts.py", title="Cohort retention", icon=":material/grid_on:"),
+        st.Page("views/customer.py", title="Customer look-up", icon=":material/person_search:"),
     ],
     "Model": [
         st.Page("views/clusters.py", title="K-means clustering", icon=":material/hub:"),
+        st.Page("views/validation.py", title="Back-test & chi-square", icon=":material/fact_check:"),
     ],
     "Act": [
         st.Page("views/campaign.py", title="Budget planner & AI e-mail", icon=":material/campaign:"),

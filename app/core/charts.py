@@ -88,17 +88,17 @@ def monthly_revenue(monthly: pd.DataFrame, partial: list[pd.Timestamp]) -> go.Fi
     fig = go.Figure()
     fig.add_bar(x=monthly.index, y=monthly["Revenue"], name="Monthly revenue", marker_color=colors,
                 hovertemplate="%{x|%b %Y}<br>Revenue £%{y:,.0f}<extra></extra>")
-    fig.add_scatter(x=monthly.index, y=monthly["Rolling3"], name="3-month rolling average",
+    fig.add_scatter(x=monthly.index, y=monthly["Rolling3"], name="3-month average",
                     mode="lines", line=dict(color=SERIES[1], width=2),
                     hovertemplate="%{x|%b %Y}<br>3-month average £%{y:,.0f}<extra></extra>")
     if len(monthly):
         peak = monthly["Revenue"].idxmax()
         fig.add_annotation(x=peak, y=monthly.loc[peak, "Revenue"], text=f"Peak {peak:%b %Y}",
                            showarrow=False, yshift=12, font=dict(size=12, color=INK_2))
-    for m in partial:
-        if m in monthly.index:
-            fig.add_annotation(x=m, y=monthly.loc[m, "Revenue"], text="partial month",
-                               showarrow=False, yshift=12, font=dict(size=11, color=MUTED))
+    if any(m in monthly.index for m in partial):
+        # legend-only entry that explains the light bars (no text on top of the bars)
+        fig.add_bar(x=[None], y=[None], name="Partial month",
+                    marker_color=BLUE_RAMP[2], hoverinfo="skip")
     fig.update_yaxes(title_text="Revenue (£)", tickprefix="£", tickformat="~s")
     fig.update_xaxes(title_text="Month", dtick="M3", tickformat="%b<br>%Y", tickangle=0)
     return _base(fig, "Monthly revenue with 3-month rolling average")
@@ -185,7 +185,9 @@ def weekday_hour_heatmap(counts: pd.DataFrame) -> go.Figure:
 # ---------------------------------------------------------------------------
 # Segments
 # ---------------------------------------------------------------------------
-def segment_dumbbell(summary: pd.DataFrame, selected: list[str]) -> go.Figure:
+def segment_dumbbell(summary: pd.DataFrame, selected: list[str],
+                     title: str = "Segment comparison: customers vs revenue",
+                     revenue_label: str = "Share of revenue") -> go.Figure:
     """Share of customers vs share of revenue for every segment."""
     s = summary.reindex(SEGMENTS)
     y = list(s.index)
@@ -196,10 +198,11 @@ def segment_dumbbell(summary: pd.DataFrame, selected: list[str]) -> go.Figure:
         fig.add_scatter(x=[c, r], y=[seg, seg], mode="lines", line=dict(color=AXIS, width=2),
                         opacity=op, hoverinfo="skip", showlegend=False)
     fig.add_scatter(x=s["CustomerShare"], y=y, mode="markers", name="Share of customers",
-                    marker=dict(size=12, color=SERIES[1], opacity=opacity, line=dict(width=2, color="white")),
+                    marker=dict(size=11, color="white", opacity=opacity, line=dict(width=2, color=MUTED)),
                     hovertemplate="%{y}<br>%{x:.1%} of customers<extra></extra>")
-    fig.add_scatter(x=s["RevenueShare"], y=y, mode="markers", name="Share of revenue",
-                    marker=dict(size=12, color=SERIES[0], opacity=opacity, line=dict(width=2, color="white")),
+    fig.add_scatter(x=s["RevenueShare"], y=y, mode="markers", name=revenue_label,
+                    marker=dict(size=13, color=[SEGMENT_COLOR[seg] for seg in y], opacity=opacity,
+                                line=dict(width=2, color="white")),
                     hovertemplate="%{y}<br>%{x:.1%} of revenue<extra></extra>")
     # One label per row, to the right of both dots: "customers % → revenue %"
     right_end = np.maximum(s["CustomerShare"], s["RevenueShare"])
@@ -207,21 +210,22 @@ def segment_dumbbell(summary: pd.DataFrame, selected: list[str]) -> go.Figure:
                     text=[f"   {c:.0%} → {r:.0%}" for c, r in zip(s["CustomerShare"], s["RevenueShare"])],
                     textposition="middle right", textfont=dict(color=INK_2, size=12))
     top = max(s["CustomerShare"].max(), s["RevenueShare"].max())
-    fig.update_xaxes(title_text="Share of all customers (orange) → share of revenue (blue)", tickformat=".0%",
-                     range=[-0.01, top * 1.28 + 0.02], showgrid=True)
+    fig.update_xaxes(title_text="Share of customers (○) → share of revenue (●)", tickformat=".0%",
+                     range=[-0.01, top * 1.5 + 0.04], showgrid=True)
     fig.update_yaxes(autorange="reversed", showgrid=False, ticks="", tickfont=dict(color=INK, size=12))
-    return _base(fig, "Segment comparison: share of customers vs share of revenue", height=420)
+    return _base(fig, title, height=420)
 
 
 def segment_treemap(summary: pd.DataFrame) -> go.Figure:
     """Tiles sized by number of customers, coloured by average spend per customer."""
     s = summary[summary["Customers"] > 0].reset_index()
-    labels = list(s["Segment"]) + ACTIONS
-    parents = [SEGMENT_ACTION[x] for x in s["Segment"]] + [""] * len(ACTIONS)
-    values = list(s["Customers"]) + [0] * len(ACTIONS)
-    spend = list(s["AvgMonetary"]) + [np.nan] * len(ACTIONS)
+    root = "All customers"
+    labels = list(s["Segment"]) + ACTIONS + [root]
+    parents = [SEGMENT_ACTION[x] for x in s["Segment"]] + [root] * len(ACTIONS) + [""]
+    values = list(s["Customers"]) + [0] * (len(ACTIONS) + 1)
+    spend = list(s["AvgMonetary"]) + [np.nan] * (len(ACTIONS) + 1)
     text = [f"{c:,} customers<br>{r:.0%} of revenue" for c, r in zip(s["Customers"], s["RevenueShare"])] \
-        + [""] * len(ACTIONS)
+        + [""] * (len(ACTIONS) + 1)
     # Parent tiles (the four actions) get the lowest value so their headers stay light.
     low = float(np.nanmin(spend[: len(s)])) if len(s) else 0.0
     spend = [v if not np.isnan(v) else low for v in spend]
@@ -233,7 +237,8 @@ def segment_treemap(summary: pd.DataFrame) -> go.Figure:
                                   tickprefix="£", thickness=10, outlinewidth=0,
                                   tickfont=dict(color=INK_2, size=11))),
         hovertemplate="%{label}<br>%{value:,} customers<br>Avg spend £%{color:,.0f}<extra></extra>",
-        root_color="rgba(0,0,0,0)", tiling=dict(pad=2),
+        tiling=dict(pad=2), pathbar=dict(visible=False), maxdepth=3,
+        insidetextfont=dict(size=13), textposition="top left",
     ))
     fig.update_layout(margin=dict(l=0, r=0, t=56, b=0))
     return _base(fig, "Segments grouped by marketing action (size = customers)", height=420, legend=False)
@@ -320,6 +325,90 @@ def revenue_by_action(monthly_action: pd.DataFrame) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------
+# Recommendations
+# ---------------------------------------------------------------------------
+def impact_range_chart(recs: list) -> go.Figure:
+    """Estimated yearly impact of each recommendation: base value with a conservative-optimistic range."""
+    recs = sorted(recs, key=lambda r: r.impact_value)
+    labels = [r.short or r.title for r in recs]
+    fig = go.Figure()
+    for r, label in zip(recs, labels):
+        fig.add_scatter(x=[r.low, r.high], y=[label, label], mode="lines", line=dict(color=BLUE_RAMP[2], width=10),
+                        hoverinfo="skip", showlegend=False)
+    fig.add_scatter(x=[r.impact_value for r in recs], y=labels, mode="markers+text", name="Base estimate",
+                    marker=dict(size=14, color=HIGHLIGHT, line=dict(width=2, color="white")),
+                    text=[compact_money(r.impact_value) for r in recs], textposition="top center",
+                    textfont=dict(size=11, color=INK_2),
+                    customdata=np.stack([[r.low for r in recs], [r.high for r in recs]], axis=1),
+                    hovertemplate="%{y}<br>Base £%{x:,.0f} a year<br>Range £%{customdata[0]:,.0f} – "
+                                  "£%{customdata[1]:,.0f}<extra></extra>")
+    fig.add_scatter(x=[None], y=[None], mode="lines", line=dict(color=BLUE_RAMP[2], width=10),
+                    name="Conservative – optimistic")
+    fig.update_xaxes(title_text="Estimated extra revenue per year (£)", tickprefix="£", tickformat="~s",
+                     rangemode="tozero", showgrid=True)
+    fig.update_yaxes(showgrid=False, ticks="", tickfont=dict(color=INK, size=12),
+                     range=[-0.5, len(recs) - 0.25])          # room for the label above the top bar
+    return _base(fig, "What each recommendation could be worth", height=340)
+
+
+# ---------------------------------------------------------------------------
+# Customer look-up
+# ---------------------------------------------------------------------------
+def customer_timeline(monthly: pd.Series, color: str) -> go.Figure:
+    """One customer's spend per month over the whole window (empty months = 0)."""
+    fig = go.Figure(go.Bar(x=monthly.index, y=monthly.values, marker_color=color,
+                           hovertemplate="%{x|%b %Y}<br>£%{y:,.0f}<extra></extra>"))
+    fig.update_yaxes(title_text="Spend (£)", tickprefix="£", tickformat="~s")
+    fig.update_xaxes(title_text="Month", dtick="M3", tickformat="%b<br>%Y", tickangle=0)
+    fig.update_layout(bargap=0.2)
+    return _base(fig, "Spend per month", height=320, legend=False)
+
+
+# ---------------------------------------------------------------------------
+# Back-test
+# ---------------------------------------------------------------------------
+def return_rate_bars(by_segment: pd.DataFrame, overall: float) -> go.Figure:
+    """Share of each segment that ordered again in the next period, with the overall rate."""
+    s = by_segment[by_segment["Customers"] > 0].reindex([x for x in SEGMENTS if x in by_segment.index])
+    s = s[s["Customers"] > 0]
+    fig = go.Figure(go.Bar(
+        x=s["ReturnRate"][::-1], y=list(s.index)[::-1], orientation="h", showlegend=False,
+        marker_color=[SEGMENT_COLOR[x] for x in s.index][::-1],
+        text=[f"{r:.0%}" for r in s["ReturnRate"][::-1]], textposition="outside", cliponaxis=False,
+        textfont=dict(color=INK_2, size=12),
+        customdata=np.stack([s["CameBack"][::-1], s["Customers"][::-1]], axis=1),
+        hovertemplate="%{y}<br>%{customdata[0]:,.0f} of %{customdata[1]:,.0f} came back (%{x:.1%})<extra></extra>",
+    ))
+    # dotted reference line for all customers, explained in the legend
+    fig.add_scatter(x=[overall, overall], y=[list(s.index)[-1], list(s.index)[0]], mode="lines",
+                    line=dict(color=INK_2, width=1.2, dash="dot"), name=f"All customers ({overall:.0%})",
+                    hoverinfo="skip")
+    fig.update_xaxes(title_text="Share who ordered again in the next 6 months", tickformat=".0%",
+                     range=[0, 1.08], showgrid=True)
+    fig.update_yaxes(showgrid=False, ticks="", tickfont=dict(color=INK, size=12))
+    return _base(fig, "Who actually came back?", height=420, legend=True)
+
+
+def migration_heatmap(row_share: pd.DataFrame, counts: pd.DataFrame) -> go.Figure:
+    """Row = segment on the cut-off date, column = segment 6 months later (rows add to 100%)."""
+    from .config import SEGMENT_SHORT
+    z = row_share.to_numpy() * 100
+    fig = go.Figure(go.Heatmap(
+        z=z, x=[SEGMENT_SHORT[c] for c in row_share.columns], y=list(row_share.index),
+        colorscale=BLUE_SCALE, zmin=0, zmax=100, xgap=2, ygap=2,
+        texttemplate="%{z:.0f}", textfont=dict(size=11), customdata=counts.to_numpy(),
+        colorbar=dict(title=dict(text="% of row", font=dict(color=INK_2, size=11)), ticksuffix="%",
+                      thickness=10, outlinewidth=0, tickfont=dict(color=INK_2, size=11)),
+        hovertemplate="%{y} → %{x}<br>%{z:.0f}% (%{customdata:,} customers)<extra></extra>",
+    ))
+    fig.update_yaxes(autorange="reversed", showgrid=False, ticks="", title_text="Segment on the cut-off date")
+    fig.update_xaxes(showgrid=False, showline=False, side="top", tickangle=-35, tickfont=dict(size=11),
+                     title_text="Segment 6 months later")
+    fig.update_layout(margin=dict(t=110))
+    return _base(fig, "Where did each segment go in 6 months? (each row = 100%)", height=440, legend=False)
+
+
+# ---------------------------------------------------------------------------
 # Cohorts
 # ---------------------------------------------------------------------------
 def cohort_heatmap(retention: pd.DataFrame, sizes: pd.Series, max_months: int = 12,
@@ -399,13 +488,20 @@ def silhouette_chart(elbow: pd.DataFrame, k: int) -> go.Figure:
     return _base(fig, "Silhouette score by k", height=360, legend=False)
 
 
+def cluster_colors(prof: pd.DataFrame) -> list[str]:
+    """Colour of each cluster = colour of the marketing action most of its customers get."""
+    if "Action" in prof.columns:
+        return [ACTION_COLOR.get(a, MUTED) for a in prof["Action"]]
+    return [SERIES[(c - 1) % len(SERIES)] for c in prof.index]
+
+
 def cluster_profile(prof: pd.DataFrame) -> go.Figure:
     """Typical customer per cluster - three small charts, each with its own unit."""
     fig = make_subplots(rows=1, cols=3, subplot_titles=(
         "Days since last order (median)", "Orders (median)", "Total spend £ (median)"),
         horizontal_spacing=0.08)
     names = [f"C{c} · {n}" for c, n in zip(prof.index, prof["Name"])]
-    colors = [SERIES[(c - 1) % len(SERIES)] for c in prof.index]
+    colors = cluster_colors(prof)
     for col, metric, fmt in [(1, "Recency", "{:,.0f}"), (2, "Frequency", "{:,.0f}"), (3, "Monetary", "£{:,.0f}")]:
         fig.add_bar(x=[f"C{c}" for c in prof.index], y=prof[metric], marker_color=colors,
                     text=[fmt.format(v) for v in prof[metric]], textposition="outside", cliponaxis=False,
@@ -426,6 +522,7 @@ def cluster_facets(rfm: pd.DataFrame, prof: pd.DataFrame) -> go.Figure:
     titles = [f"C{c} · {n} ({int(prof.loc[c, 'Customers']):,})" for c, n in zip(prof.index, prof["Name"])]
     fig = make_subplots(rows=rows, cols=cols, subplot_titles=titles, shared_xaxes=True, shared_yaxes=True,
                         horizontal_spacing=0.03, vertical_spacing=0.12)
+    colors = cluster_colors(prof)
     for i, c in enumerate(prof.index):
         r, col = i // cols + 1, i % cols + 1
         fig.add_scattergl(x=rfm["Recency"], y=rfm["Monetary"], mode="markers",
@@ -433,7 +530,7 @@ def cluster_facets(rfm: pd.DataFrame, prof: pd.DataFrame) -> go.Figure:
                           showlegend=False, row=r, col=col)
         part = rfm[rfm["Cluster"] == c]
         fig.add_scattergl(x=part["Recency"], y=part["Monetary"], mode="markers",
-                          marker=dict(size=4, color=SERIES[(c - 1) % len(SERIES)], opacity=0.7),
+                          marker=dict(size=4, color=colors[i], opacity=0.7),
                           showlegend=False, row=r, col=col,
                           hovertemplate=f"C{c}<br>" + "%{x} days, £%{y:,.0f}<extra></extra>")
         fig.update_yaxes(type="log", row=r, col=col, tickprefix="£", showgrid=True)
@@ -472,7 +569,7 @@ def segment_cluster_sankey(rfm: pd.DataFrame, prof: pd.DataFrame) -> go.Figure:
     seg_counts = rfm["Segment"].astype(str).value_counts()
     labels = [f"{s} ({seg_counts.get(s, 0):,})" for s in segs] + \
              [f"C{c} · {prof.loc[c, 'Name']} ({int(prof.loc[c, 'Customers']):,})" for c in clusters]
-    node_colors = [SEGMENT_COLOR[s] for s in segs] + [SERIES[(c - 1) % len(SERIES)] for c in clusters]
+    node_colors = [SEGMENT_COLOR[s] for s in segs] + cluster_colors(prof)
     seg_idx = {s: i for i, s in enumerate(segs)}
     clu_idx = {c: len(segs) + i for i, c in enumerate(clusters)}
 
