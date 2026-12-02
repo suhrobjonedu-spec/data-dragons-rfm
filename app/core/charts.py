@@ -325,6 +325,26 @@ def revenue_by_action(monthly_action: pd.DataFrame) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------
+# Overview
+# ---------------------------------------------------------------------------
+def action_split(summary: pd.DataFrame) -> go.Figure:
+    """Two 100% bars: how customers and how revenue split across the four action groups."""
+    by_action = summary.groupby("Action")[["CustomerShare", "RevenueShare"]].sum().reindex(ACTIONS).fillna(0)
+    fig = go.Figure()
+    for action in ACTIONS:
+        vals = [by_action.loc[action, "RevenueShare"], by_action.loc[action, "CustomerShare"]]
+        fig.add_bar(y=["Share of revenue", "Share of customers"], x=vals, orientation="h", name=action,
+                    marker=dict(color=ACTION_COLOR[action], line=dict(width=2, color="white")),
+                    text=[f"{v:.0%}" if v >= 0.06 else "" for v in vals], textposition="inside", textangle=0,
+                    insidetextanchor="middle", textfont=dict(color="white", size=14),
+                    hovertemplate=f"{action}<br>" + "%{y}: %{x:.1%}<extra></extra>")
+    fig.update_layout(barmode="stack", bargap=0.35, legend=dict(traceorder="normal"))
+    fig.update_xaxes(tickformat=".0%", range=[0, 1], showgrid=False, showticklabels=False, showline=False, ticks="")
+    fig.update_yaxes(showgrid=False, ticks="", tickfont=dict(color=INK, size=13))
+    return _base(fig, "Customers vs revenue, by action group", height=270)
+
+
+# ---------------------------------------------------------------------------
 # Recommendations
 # ---------------------------------------------------------------------------
 def impact_range_chart(recs: list) -> go.Figure:
@@ -344,8 +364,9 @@ def impact_range_chart(recs: list) -> go.Figure:
                                   "£%{customdata[1]:,.0f}<extra></extra>")
     fig.add_scatter(x=[None], y=[None], mode="lines", line=dict(color=BLUE_RAMP[2], width=10),
                     name="Conservative – optimistic")
+    top = max(r.high for r in recs) if recs else 1
     fig.update_xaxes(title_text="Estimated extra revenue per year (£)", tickprefix="£", tickformat="~s",
-                     rangemode="tozero", showgrid=True)
+                     range=[-top * 0.06, top * 1.06], showgrid=True)   # room for labels near £0
     fig.update_yaxes(showgrid=False, ticks="", tickfont=dict(color=INK, size=12),
                      range=[-0.5, len(recs) - 0.25])          # room for the label above the top bar
     return _base(fig, "What each recommendation could be worth", height=340)

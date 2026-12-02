@@ -10,9 +10,32 @@ from ui import components as ui
 from ui import state
 
 ui.page_header(
-    "Data & method",
-    "Where the data comes from, how we cleaned it, and how every number in this app is calculated.",
+    "Data, method & glossary",
+    "Where the data comes from, how we cleaned it, how every number is calculated – and the words used "
+    "in this app, in plain English.",
+    step="Reference",
 )
+
+st.subheader("Glossary")
+st.table(pd.DataFrame([
+    ("RFM", "Recency, Frequency, Monetary: three numbers that describe how a customer buys."),
+    ("Recency", "Days since the customer's last order. Fewer days = better."),
+    ("Frequency", "Number of different orders the customer placed."),
+    ("Monetary", "Total amount the customer spent (£)."),
+    ("Score 1–5", "Where a customer ranks against all others (5 = top 20%, 1 = bottom 20%)."),
+    ("Segment", "One of 8 customer types from the scores, e.g. Champions or At Risk."),
+    ("Action group", "What marketing does with a segment: Reward, Win back, Nurture or Let go."),
+    ("Cohort", "All customers whose first order fell in the same month."),
+    ("Retention", "Share of a cohort that orders again some months later."),
+    ("K-means", "An algorithm that groups customers that are close to each other, without our rules."),
+    ("Elbow / silhouette", "Two ways to choose how many groups K-means should make."),
+    ("Back-test", "Grouping customers with old data, then checking what they did afterwards."),
+    ("Chi-square test", "A statistical test of whether two things (segment and coming back) are linked."),
+    ("p-value", "How likely a gap this big would be by pure chance. Below 0.05 = not chance."),
+    ("Cramér's V", "How strong the link is: 0 = none, 1 = perfect."),
+    ("Lift", "How many times more often two products are bought together than by chance."),
+    ("Hold-out group", "Customers left out of a campaign on purpose, to measure its real effect."),
+], columns=["Term", "Meaning"]), hide_index=True, border="horizontal")
 
 tx = state.load_transactions()
 st.subheader("Data source")
@@ -119,3 +142,21 @@ st.markdown(
     "- **Impact estimates** use planning assumptions (uplift, return rates), not results of real campaigns; "
     "an A/B test with a hold-out group should measure them."
 )
+
+st.subheader("Where each business question is answered")
+st.dataframe(pd.DataFrame({
+    "Question from the brief": [
+        "Q1 How do monthly sales change through the year? (resample, peak season)",
+        "Q2 Which countries and products bring the most revenue?",
+        "Q3 RFM for each customer, scored 1-5 and assigned to a segment",
+        "Q4 What share of revenue comes from the top 20% of customers?",
+        "Q5 Cohort retention 1, 2 and 3 months after the first purchase",
+        "Required method: K-means on scaled R, F, M (elbow) vs rule-based segments",
+        "Extra: do the segments predict the next 6 months? (back-test + chi-square test)",
+        "Extra: one customer's scores, history and next action",
+        "Stretch: product pairs bought together; LLM e-mail for a segment",
+    ],
+    "Page": ["Sales & seasons", "Sales & seasons", "Customer groups", "Customer groups", "Repeat buying",
+             "Algorithm check (K-means)", "Proof: 6 months later", "Customer profile",
+             "Product bundles · Budget plan & AI e-mail"],
+}), hide_index=True, width="stretch")

@@ -17,10 +17,11 @@ f = state.current_filters()
 rfm = state.rfm_table(f)
 
 ui.page_header(
-    "Segment explorer",
-    "Every customer gets a **Recency, Frequency and Monetary score from 1 to 5**; the scores "
-    "decide the segment (see the rule grid below). Pick one or more segments to inspect them.",
-    "Who are our best customers, and who deserves a loyalty reward or a win-back e-mail?",
+    "Customer groups",
+    "Every customer is scored on three numbers – **days since the last order, number of orders and "
+    "total spend** – and placed in one of 8 segments. Pick segments below to see who they are.",
+    "Q3 score each customer 1–5 and assign a segment · Q4 revenue share of the top 20%",
+    step="Step 1 · Know the customers",
 )
 ui.filter_note(f.label)
 
@@ -28,7 +29,30 @@ if rfm.empty:
     ui.empty_state("No customers match these filters. Widen the date range or choose another market.")
     st.stop()
 
-selected = st.pills("Segment", SEGMENTS, selection_mode="multi", default=["Champions"],
+_all = segment_summary(rfm)
+_top20 = top_share_of_revenue(rfm["Monetary"], 0.2)
+ui.in_short([
+    f"**Champions** are {_all.loc['Champions', 'CustomerShare']:.0%} of customers but bring "
+    f"**{_all.loc['Champions', 'RevenueShare']:.0%}** of revenue; the top 20% of customers bring **{_top20:.0%}**.",
+    f"**Lost** customers are {_all.loc['Lost', 'CustomerShare']:.0%} of the base but only "
+    f"{_all.loc['Lost', 'RevenueShare']:.0%} of revenue – no paid budget there.",
+    "Click segments below: the numbers, charts and the customer table update. Colour = marketing action.",
+])
+ui.how_calculated(
+    "- **Recency** = days since the customer's last order · **Frequency** = number of orders · "
+    "**Monetary** = total spend (£).\n"
+    "- Our function `score_1_to_5()` turns each into a score from 1 (worst) to 5 (best) with quintiles; "
+    "customers with the same value always get the same score.\n"
+    "- The R score and the average of the F and M scores place the customer in the 5 × 5 rule grid "
+    "(`assign_segment()`, chart *The segment rules* below), which gives one of 8 segments.\n"
+    "- The 8 segments roll up into 4 actions: **Reward** (Champions, Loyal), **Win back** (Can't Lose Them, "
+    "At Risk), **Nurture** (Potential Loyalists, New, Need Attention), **Let go** (Lost).",
+    label="How customers are scored",
+)
+
+# The Overview's "See the … customers" buttons pre-select segments through session state.
+selected = st.pills("Segment", SEGMENTS, selection_mode="multi",
+                    default=None if "seg_pick" in st.session_state else ["Champions"],
                     key="seg_pick", help="Click to add or remove segments. Empty = all customers.")
 selected = list(selected) or list(SEGMENTS)
 if len(selected) == 1:

@@ -20,12 +20,12 @@ One message per slide: a headline sentence with the number, one chart, and littl
 
 ## Live demo script (3 minutes)
 
-1. **Executive summary** (20 s): read the six KPI cards and point to "Who gets which budget".
-2. **Segment explorer** (40 s): click *Can't Lose Them* — the KPIs and charts update. Change *Market* to
+1. **Overview** (20 s): read the four action-group cards; click *See the Win back customers*.
+2. **Customer groups** (40 s): click *Can't Lose Them* — the KPIs and charts update. Change *Market* to
    *International* to show that the filters work. Scroll to the top-customers table and click *Download CSV*.
-3. **Back-test & chi-square** (40 s): move the cut-off slider. "Whenever we cut, the segments rank customers the same way."
-4. **Customer look-up** (20 s): pick the top customer and show the action card.
-5. **Budget planner & AI e-mail** (60 s): set the budget to £30,000 and show where it goes. Pick *Can't Lose Them* →
+3. **Proof: 6 months later** (40 s): move the cut-off slider. "Whenever we cut, the segments rank customers the same way."
+4. **Customer profile** (20 s): pick the top customer, show the action card and *What to offer next*.
+5. **Budget plan & AI e-mail** (60 s): set the budget to £30,000 and show where it goes. Pick *Can't Lose Them* →
    *Draft the e-mail*. Point to "What we send to Claude": only our numbers.
 
 **Backup plan:** a 60-second screen recording of the same steps on a USB stick and in the slides. The app also runs

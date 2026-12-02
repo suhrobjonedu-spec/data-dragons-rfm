@@ -48,3 +48,12 @@ def test_template_email_button(app):
     button.click().run()
     assert not app.exception
     assert any("Subject:" in m.value for m in app.markdown)
+
+
+def test_overview_button_opens_the_group(app):
+    app.switch_page("views/home.py")
+    app.run()
+    button = next(b for b in app.button if b.label == "See the Win back customers")
+    button.click().run()
+    assert not app.exception
+    assert set(app.session_state["seg_pick"]) == {"At Risk", "Can't Lose Them"}
