@@ -174,9 +174,9 @@ def build_recommendations(seg_summary: pd.DataFrame, years: float, top20_share: 
                      f"{bundles['n_pairs']} strong pairs like this exist."),
             action="Show 'frequently bought together' bundles in the shop and in every campaign e-mail.",
             impact=(f"If {pct(ASSUMED_CROSS_SELL_UPTAKE)} of the orders that contain only one product of "
-                    f"these {bundles['n_pairs']} pairs add the other: about {money(bundles['extra_revenue'])} "
-                    "over the period."),
-            impact_value=bundles["extra_revenue"],
+                    f"these {bundles['n_pairs']} pairs add the other: about "
+                    f"{money(bundles['extra_revenue'] / years)} a year."),
+            impact_value=bundles["extra_revenue"] / years,
         ))
     return recs
 
