@@ -15,11 +15,11 @@ from ui import state
 f = state.current_filters()
 
 ui.page_header(
-    "Back-test: do the segments work?",
-    "A fair test of any segmentation is the **future**. We pretend it is the cut-off date, build the "
-    "segments from the orders **before** it, and then look at the next **6 months** – data the rules "
-    "never saw. If the segments are useful, Champions come back and spend; Lost customers do not.",
-    "If we had used these segments six months ago, would they have sent the budget to the right customers?",
+    "Proof: six months later",
+    "The fair test of any grouping is the **future**. We go back to a cut-off date, group customers using "
+    "only older orders, then check what they really did in the next **6 months**.",
+    "Would these groups have sent the budget to the right customers six months in advance?",
+    step="Step 3 · Check the groups",
 )
 
 tx = state.load_transactions()
@@ -57,6 +57,14 @@ lost = by_seg.loc["Lost"]
 reward = by_seg.loc[["Champions", "Loyal Customers"]]
 ratio = champ["ReturnRate"] / lost["ReturnRate"] if lost["ReturnRate"] > 0 else float("nan")
 
+ui.in_short([
+    f"**{champ['ReturnRate']:.0%}** of Champions ordered again within 6 months, against "
+    f"**{lost['ReturnRate']:.0%}** of Lost customers.",
+    f"Champions alone brought **{champ['NextRevenueShare']:.0%}** of the next 6 months' revenue.",
+    "A chi-square test says the gap is not chance (p < 0.001): the groups predict who comes back."
+    if test["p_value"] < 0.001 else
+    f"Chi-square test: p = {test['p_value']:.3f}.",
+])
 ui.kpi_row([
     {"label": "Customers tested", "value": f"{len(cust):,}",
      "delta": f"{overall:.0%} came back", "help": "Identified customers with at least one order before the cut-off."},

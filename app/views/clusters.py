@@ -11,12 +11,12 @@ f = state.current_filters()
 rfm = state.rfm_table(f)
 
 ui.page_header(
-    "K-means clustering",
-    "We let an algorithm find groups on its own and compare them with our rule-based segments. "
-    "**Features:** Recency, Frequency and Monetary, each `log(1 + x)`-transformed (they are very "
-    "skewed: a few wholesalers spend 100x the median) and then scaled with `StandardScaler` so the "
-    "three count equally.",
-    "Do the K-means clusters agree with the rule-based segments – where do they agree, and where not?",
+    "Algorithm check (K-means)",
+    "Our groups come from rules we wrote. Here an algorithm, **K-means**, groups the same customers on its "
+    "own. If it finds similar groups, the rules are not just our opinion.",
+    "Required method: K-means on the scaled R, F and M values, k from the elbow method, compared with "
+    "the rules",
+    step="Step 3 · Check the groups",
 )
 ui.filter_note(f.label)
 if len(rfm) < 50:
@@ -24,6 +24,28 @@ if len(rfm) < 50:
     st.stop()
 
 elbow = state.elbow_result(f.start, f.end, f.countries)
+_k = st.session_state.get("k_pick", elbow["recommended"])
+_res = state.cluster_result(f.start, f.end, f.countries, _k)
+ui.in_short([
+    f"The algorithm's best number of groups is **{elbow['recommended']}** – the same as our four marketing "
+    "actions.",
+    f"**{_res['comparison']['agreement']:.0%}** of customers get the same action from the algorithm as from "
+    "our rules.",
+    f"The groups are stable: **{_res['stability']['same_cluster_share']:.0%}** of customers the model never "
+    "saw land in the same group.",
+])
+ui.how_calculated(
+    "- **Inputs:** Recency, Frequency and Monetary. They are very skewed (a few wholesalers spend 100× the "
+    "median), so each is `log(1 + x)`-transformed and scaled with `StandardScaler` so the three count equally.\n"
+    "- **Choosing k:** *inertia* (total distance of customers to their group centre) for k = 1…10; the "
+    "*elbow* is where adding groups stops helping. The *silhouette score* (−1 to 1, higher = better "
+    "separated) breaks the tie.\n"
+    "- **Comparison with the rules:** each cluster takes the action most of its customers get from the rules; "
+    "*agreement* = share of customers whose own action matches. The *adjusted Rand index* (0 = chance, "
+    "1 = identical) compares the two groupings.\n"
+    "- **Stability (train/test idea):** fit on 80% of customers, assign the other 20%, and compare with the "
+    "model fitted on everyone."
+)
 st.subheader("1 · Choose the number of clusters")
 c1, c2 = st.columns(2)
 k = st.session_state.get("k_pick", elbow["recommended"])

@@ -16,7 +16,7 @@ would have picked the right customers six months in advance.
 
 **Live demo:** _add the Streamlit Community Cloud link here after deploying (see "Deploy")._
 
-![Executive summary](docs/screenshots/home.png)
+![Overview](docs/screenshots/home.png)
 
 ---
 
@@ -44,7 +44,7 @@ would have picked the right customers six months in advance.
 | Deliverable (handbook §1.1) | Where | Status |
 |---|---|---|
 | 1. Jupyter notebook | [`notebook/data_dragons_rfm.ipynb`](notebook/data_dragons_rfm.ipynb) — runs top to bottom (checked in CI) | ✅ |
-| 2. Interactive app | [`app/`](app) — Streamlit, 10 pages, filters, KPIs, 25+ charts, CSV downloads | ✅ |
+| 2. Interactive app | [`app/`](app) — Streamlit, 10 pages told as a story (answer → evidence → plan), filters, KPIs, 25+ charts, CSV/Excel downloads | ✅ |
 | 3. Short report (4–6 pages) | `report.pdf` — outline and figures ready: [`docs/report_outline.md`](docs/report_outline.md), [`reports/figures/`](reports/figures) | ✍️ team writes |
 | 4. Slide deck (12 min) | `slides.pdf` — plan and demo script: [`docs/slides_outline.md`](docs/slides_outline.md) | ✍️ team writes |
 | 5. AI use log | `ai_log.pdf` — draft: [`docs/ai_log.md`](docs/ai_log.md) | ✍️ team completes |
@@ -55,14 +55,14 @@ would have picked the right customers six months in advance.
 
 | Requirement | Where |
 |---|---|
-| ≥ 6 cleaning steps with a log (step, reason, rows before/after) | 11 steps — `app/core/cleaning.py`, notebook §2, app *Data & method* |
-| ≥ 5 business questions | Q1–Q5 in the notebook §3 and in the app (see the table on the *Executive summary*) |
+| ≥ 6 cleaning steps with a log (step, reason, rows before/after) | 11 steps — `app/core/cleaning.py`, notebook §2, app *Data, method & glossary* |
+| ≥ 5 business questions | Q1–Q5 in the notebook §3 and in the app (see the table on *Data, method & glossary*) |
 | ≥ 10 charts, ≥ 5 types, titles, axis labels, one-sentence takeaway | Notebook: 18 charts, 12 types, a computed takeaway under each; app: a takeaway under every chart |
 | merge / pivot_table / melt | `pd.merge` (notebook Q3), `pivot_table` (cohorts, seasonality, revenue by action), `melt` (notebook Q1, Q3) |
 | Time-based analysis | `resample("MS")` + `rolling(3)` (Q1) |
 | Own function applied to the data | `score_1_to_5()` and `assign_segment()` in `app/core/rfm.py` (and every cleaning step) |
 | One step beyond description | K-means (scikit-learn) with elbow + silhouette, compared with the rules; **plus** a chi-square test (SciPy) |
-| ≥ 3 recommendations with a number and an impact | 5 recommendations — notebook §7 and the app's *Executive summary* |
+| ≥ 3 recommendations with a number and an impact | 5 recommendations — notebook §7 and the app's *Overview* |
 | matplotlib, seaborn and ≥ 2 interactive Plotly charts | Notebook (matplotlib + seaborn static, 2 Plotly); the app is all Plotly |
 | Stretch goals | Products bought together (support, confidence, lift) and an LLM button that drafts a segment e-mail |
 
@@ -70,28 +70,36 @@ would have picked the right customers six months in advance.
 
 ## The app (brief → app)
 
+The sidebar reads as a story. **Overview** gives the answer in four action groups; then
+**1 · Know the customers** (Customer groups, Customer profile), **2 · Sales patterns** (Sales & seasons,
+Repeat buying), **3 · Check the groups** (Algorithm check with K-means, Proof: 6 months later) and
+**4 · Take action** (Budget plan & AI e-mail, Product bundles). **Data, method & glossary** explains every
+term in plain English. Each page opens with an *In short* box with the key numbers; the method details sit
+in a *How this is calculated* panel below it.
+
+
 | Brief requirement | Where in the app |
 |---|---|
-| Choose a **segment, country and date range** | Sidebar: date range + market + countries; segment pills on *Segment explorer* |
-| Segment's **size, revenue share, average order value** | KPI cards on *Segment explorer* |
-| ≥ 4 charts incl. **segment comparison** and **cohort heatmap** | *Segment explorer*: comparison, cohort heatmap, customer scatter, revenue by group, rule grid, Pareto, treemap |
-| **Table of top customers** in the chosen segment | *Segment explorer* (10–100 rows) |
+| Choose a **segment, country and date range** | Sidebar: date range + market + countries; segment pills on *Customer groups* |
+| Segment's **size, revenue share, average order value** | KPI cards on *Customer groups* |
+| ≥ 4 charts incl. **segment comparison** and **cohort heatmap** | *Customer groups*: comparison, cohort heatmap, customer scatter, revenue by group, rule grid, Pareto, treemap |
+| **Table of top customers** in the chosen segment | *Customer groups* (10–100 rows) |
 | **Download filtered data as CSV** | Customers, order lines, cohorts, clusters, pairs, budget plan, back-test, cleaning log |
-| Required method: K-means, elbow, compare with rules | *K-means clustering*: elbow + silhouette, k slider, profiles, Sankey, crosstab, agree/disagree, stability |
-| Does it work? | *Back-test & chi-square*: segment on the past, score the next 6 months, chi-square test, segment migration |
-| One customer before a call | *Customer look-up*: scores, segment, cluster, monthly spend, favourite products, **what to offer next** |
-| The client's decision | *Budget planner*: splits one budget between rewards and win-back by return per £1; **Excel campaign pack** with one customer list per action |
-| How sure are the impacts? | *Executive summary*: each recommendation with a conservative–optimistic range |
-| Stretch 1 / 2 | *Bought together* · *AI e-mail* (Claude via the Anthropic API; works offline with a template) |
+| Required method: K-means, elbow, compare with rules | *Algorithm check (K-means)*: elbow + silhouette, k slider, profiles, Sankey, crosstab, agree/disagree, stability |
+| Does it work? | *Proof: 6 months later*: segment on the past, score the next 6 months, chi-square test, segment migration |
+| One customer before a call | *Customer profile*: scores, segment, cluster, monthly spend, favourite products, **what to offer next** |
+| The client's decision | *Budget plan & AI e-mail*: splits one budget between rewards and win-back by return per £1; **Excel campaign pack** with one customer list per action |
+| How sure are the impacts? | *Overview*: each recommendation with a conservative–optimistic range |
+| Stretch 1 / 2 | *Product bundles* · *AI e-mail* (Claude via the Anthropic API; works offline with a template) |
 
 <table>
 <tr>
-<td><img src="docs/screenshots/segments.png" alt="Segment explorer"></td>
+<td><img src="docs/screenshots/segments.png" alt="Customer groups"></td>
 <td><img src="docs/screenshots/backtest.png" alt="Back-test and chi-square"></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/kmeans.png" alt="K-means clustering"></td>
-<td><img src="docs/screenshots/customer.png" alt="Customer look-up"></td>
+<td><img src="docs/screenshots/customer.png" alt="Customer profile"></td>
 </tr>
 </table>
 
@@ -173,7 +181,7 @@ declined request is retried on a fallback model.
 2. *Advanced settings* → Python 3.13; optional *Secrets* → `ANTHROPIC_API_KEY = "..."`.
 3. Put the app's link at the top of this README and on the first slide (a QR code works well).
 
-The world map on *Sales & seasonality* loads its outlines from the Plotly CDN, so it needs an internet connection;
+The world map on *Sales & seasons* loads its outlines from the Plotly CDN, so it needs an internet connection;
 every other chart works offline. Record a 1-minute screen video of the demo as a backup for presentation day.
 
 ---

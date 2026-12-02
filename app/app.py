@@ -17,56 +17,40 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-from ui import state  # noqa: E402  (import after set_page_config)
+from ui import state, style  # noqa: E402  (import after set_page_config)
 
 APP_DIR = Path(__file__).parent
 st.logo(str(APP_DIR / "assets" / "logo.svg"), icon_image=str(APP_DIR / "assets" / "icon.svg"), size="large")
-# Small layout touches: less empty space above the page title, KPI numbers that fit
-# six cards on one laptop row, tabular figures so numbers line up in cards and tables.
-st.markdown(
-    """<style>
-    [data-testid="stMainBlockContainer"] {padding-top: 2.6rem; padding-bottom: 4rem;
-                                          padding-left: 3rem; padding-right: 3rem;}
-    [data-testid="stMetricValue"] {font-size: 1.65rem; font-variant-numeric: tabular-nums;}
-    [data-testid="stMetricLabel"] p {font-size: 0.85rem;}
-    /* Labels and notes wrap instead of being cut off with "…" on projector-size screens */
-    [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * {
-        white-space: normal !important; overflow: visible !important; text-overflow: clip !important;}
-    @media (max-width: 1440px) {
-        [data-testid="stMainBlockContainer"] {padding-left: 2rem; padding-right: 2rem;}
-        [data-testid="stMetricValue"] {font-size: 1.45rem;}
-    }
-    [data-testid="stTable"] td {font-variant-numeric: tabular-nums;}
-    h1 {letter-spacing: -0.02em;}
-    </style>""",
-    unsafe_allow_html=True,
-)
+style.apply()
 
 if state.load_transactions() is None:
     st.error("The clean dataset was not found. Run `python scripts/prepare_data.py` once "
              "(see README.md), then refresh this page.", icon=":material/error:")
     st.stop()
 
+# The pages tell one story, in order: the answer first, then the evidence, then the plan.
 pages = {
-    "Overview": [
-        st.Page("views/home.py", title="Executive summary", icon=":material/dashboard:", default=True),
+    "Start here": [
+        st.Page("views/home.py", title="Overview: the answer", icon=":material/dashboard:", default=True),
     ],
-    "Explore": [
-        st.Page("views/segments.py", title="Segment explorer", icon=":material/groups:"),
-        st.Page("views/sales.py", title="Sales & seasonality", icon=":material/trending_up:"),
-        st.Page("views/cohorts.py", title="Cohort retention", icon=":material/grid_on:"),
-        st.Page("views/customer.py", title="Customer look-up", icon=":material/person_search:"),
+    "1 · Know the customers": [
+        st.Page("views/segments.py", title="Customer groups", icon=":material/groups:"),
+        st.Page("views/customer.py", title="Customer profile", icon=":material/person_search:"),
     ],
-    "Model": [
-        st.Page("views/clusters.py", title="K-means clustering", icon=":material/hub:"),
-        st.Page("views/validation.py", title="Back-test & chi-square", icon=":material/fact_check:"),
+    "2 · Sales patterns": [
+        st.Page("views/sales.py", title="Sales & seasons", icon=":material/trending_up:"),
+        st.Page("views/cohorts.py", title="Repeat buying", icon=":material/autorenew:"),
     ],
-    "Act": [
-        st.Page("views/campaign.py", title="Budget planner & AI e-mail", icon=":material/campaign:"),
-        st.Page("views/basket.py", title="Bought together", icon=":material/shopping_basket:"),
+    "3 · Check the groups": [
+        st.Page("views/clusters.py", title="Algorithm check (K-means)", icon=":material/hub:"),
+        st.Page("views/validation.py", title="Proof: 6 months later", icon=":material/verified:"),
     ],
-    "About": [
-        st.Page("views/method.py", title="Data & method", icon=":material/menu_book:"),
+    "4 · Take action": [
+        st.Page("views/campaign.py", title="Budget plan & AI e-mail", icon=":material/campaign:"),
+        st.Page("views/basket.py", title="Product bundles", icon=":material/shopping_basket:"),
+    ],
+    "Reference": [
+        st.Page("views/method.py", title="Data, method & glossary", icon=":material/menu_book:"),
     ],
 }
 navigation = st.navigation(pages, expanded=True)

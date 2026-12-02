@@ -12,12 +12,11 @@ from ui import state
 f = state.current_filters()
 
 ui.page_header(
-    "Bought together",
-    "Which products appear in the **same invoice** more often than chance? "
-    "**Support** = share of all orders with both products · **Confidence A→B** = share of orders with A "
-    "that also have B · **Lift** = how many times more often they appear together than if they were "
-    "unrelated (1 = no link).",
-    "Which product pairs should we bundle or recommend together in campaign e-mails?",
+    "Product bundles",
+    "Which products end up in the **same order** much more often than chance? These pairs are ready-made "
+    "bundles and ideas for every campaign e-mail.",
+    "Stretch goal: product pairs that are often bought together",
+    step="Step 4 · Take action",
 )
 ui.filter_note(f.label)
 
@@ -43,6 +42,21 @@ if shown.empty:
     st.stop()
 
 top = shown.iloc[0]
+ui.in_short([
+    f"**{int((shown['Lift'] >= 3).sum()):,}** product pairs are bought together at least **3× more often than "
+    f"chance** (each in {min_n}+ orders).",
+    f"Example: **{nice_name(top['ProductA'])}** + **{nice_name(top['ProductB'])}** – "
+    f"{top['ConfidenceAtoB']:.0%} of orders with the first also contain the second.",
+    "So: show *often bought together* in the shop and in every campaign e-mail.",
+])
+ui.how_calculated(
+    "For two products A and B, over all orders (invoices):\n\n"
+    "- **Support** = share of all orders that contain both A and B.\n"
+    "- **Confidence A→B** = share of orders with A that also contain B.\n"
+    "- **Lift** = how many times more often A and B appear together than if they were unrelated "
+    "(1 = no link, 20 = twenty times more often).\n\n"
+    "Pairs are counted among the 400 most-ordered products with a sparse order × product matrix."
+)
 ui.kpi_row([
     {"label": "Orders analysed", "value": f"{pairs.attrs.get('n_invoices', 0):,}"},
     {"label": "Pairs found", "value": f"{len(shown):,}", "help": "Among the 400 most-ordered products."},

@@ -11,11 +11,11 @@ from ui import state
 f = state.current_filters()
 
 ui.page_header(
-    "Sales & seasonality",
-    "Monthly revenue is built with `resample('MS')` (calendar months) and smoothed with a "
-    "3-month rolling average.",
-    "Q1: How do monthly sales change through the year – when is the peak season?  "
-    "Q2: Which countries and products bring the most revenue?",
+    "Sales & seasons",
+    "When do customers buy, and where does the money come from? Use this page to **time the campaigns** "
+    "and plan stock.",
+    "Q1 monthly sales and the peak season · Q2 top countries and products",
+    step="Step 2 · Sales patterns",
 )
 include_guests = st.toggle("Include guest checkouts (orders without a Customer ID)", value=True,
                            help="Guest orders are real sales, so they count in sales totals. "
@@ -37,6 +37,14 @@ season = insights.peak_season(monthly_s, min(f.end, end)) if len(monthly_s) >= 3
 complete = monthly.drop(index=partial, errors="ignore")
 peak_m = complete["Revenue"].idxmax() if not complete.empty else monthly["Revenue"].idxmax()
 
+_uk = tx.loc[tx["Country"] == HOME_COUNTRY, "Revenue"].sum() / revenue if revenue else 0
+ui.in_short([
+    (f"Sales peak every **{season['peak_month_name']}**, about {season['peak_vs_avg']:.1f}× an average month; "
+     f"September–November bring **{season['sep_nov_share']:.0%}** of the year's revenue.") if season else "",
+    f"The UK brings **{_uk:.0%}** of revenue; abroad, most money comes from nearby EU markets.",
+    "So: send the loyalty and win-back campaigns in **late August–September**, before wholesalers order "
+    "their Christmas stock.",
+])
 ui.kpi_row([
     {"label": "Revenue", "value": ui.fmt_money(revenue), "chart": monthly_s.tolist()},
     {"label": "Orders", "value": f"{orders:,}"},
@@ -124,3 +132,12 @@ st.download_button("Download the filtered order lines (CSV)",
                    data=lambda: tx.to_csv(index=False).encode("utf-8"),
                    file_name="sales_filtered.csv", mime="text/csv", icon=":material/download:",
                    on_click="ignore")
+
+ui.how_calculated(
+    "- **Monthly revenue:** order lines are summed per calendar month with `resample('MS')` and smoothed "
+    "with a 3-month rolling average (`rolling(3)`).\n"
+    "- **Partial months:** the data ends on 9 Dec 2011, so December 2011 is drawn lighter and left out of the "
+    "seasonality comparison.\n"
+    "- **Map:** colour uses a log scale because the UK alone is about 85% of revenue.\n"
+    "- **When customers order:** number of orders by weekday and hour of the order time."
+)

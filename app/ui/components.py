@@ -1,6 +1,8 @@
 """Small reusable building blocks so every page looks and behaves the same."""
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -14,11 +16,41 @@ PLOTLY_CONFIG = {
 }
 
 
-def page_header(title: str, intro: str, question: str | None = None) -> None:
-    st.title(title)
-    st.markdown(intro)
+def md(text: str) -> str:
+    """The little markdown we use in HTML blocks: **bold**, *italic*, `code`."""
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", text)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+
+
+def page_header(title: str, intro: str, question: str | None = None, step: str | None = None) -> None:
+    """Every page starts the same way: where we are in the story, the title, one plain sentence,
+    and (small) the brief's business question this page answers."""
+    if step:
+        st.markdown(f"<p class='dd-eyebrow'>{step}</p>", unsafe_allow_html=True)
+    st.title(title, anchor=False)
+    st.markdown(f"<p class='dd-lead'>{md(intro)}</p>", unsafe_allow_html=True)
     if question:
-        st.markdown(f":material/help: **Business question:** {question}")
+        st.markdown(f"<span class='dd-question'>Question this page answers: {md(question)}</span>",
+                    unsafe_allow_html=True)
+
+
+def in_short(points: list[str], title: str = "In short") -> None:
+    """The page's answer first: two or three plain sentences with the key numbers."""
+    items = "".join(f"<li>{md(p)}</li>" for p in points if p)
+    st.markdown(f"<div class='dd-short'><div class='dd-short-title'>{title}</div><ul>{items}</ul></div>",
+                unsafe_allow_html=True)
+
+
+def how_calculated(text: str, label: str = "How this is calculated") -> None:
+    """Method details stay one click away instead of in front of the findings."""
+    with st.expander(label, icon=":material/calculate:"):
+        st.markdown(text)
+
+
+def section(title: str, sub: str | None = None) -> None:
+    st.markdown(f"<div class='dd-section'>{md(title)}</div>"
+                + (f"<p class='dd-section-sub'>{md(sub)}</p>" if sub else ""), unsafe_allow_html=True)
 
 
 def filter_note(text: str) -> None:

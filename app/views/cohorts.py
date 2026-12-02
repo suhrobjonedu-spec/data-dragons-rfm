@@ -10,10 +10,11 @@ from ui import state
 f = state.current_filters()
 
 ui.page_header(
-    "Cohort retention",
-    "A **cohort** is every customer whose first order fell in the same month. Each cell shows "
-    "the share of that cohort that ordered again 1, 2, 3 … months later. Built with `pivot_table`.",
-    "Q5: What share of each monthly cohort buys again 1, 2 and 3 months later?",
+    "Repeat buying",
+    "Do new customers come back after their first order? Each row is the group of customers who "
+    "**first ordered in that month**; each cell is the share who ordered again later.",
+    "Q5 cohort retention 1, 2 and 3 months after the first purchase",
+    step="Step 2 · Sales patterns",
 )
 ui.filter_note(f.label)
 
@@ -37,6 +38,20 @@ def pct(k: int) -> str:
     return f"{avg[k]:.1%}" if k in avg.index else "–"
 
 
+ui.in_short([
+    f"Only **{pct(1)}** of new customers order again the next month ({pct(2)} after two, {pct(3)} after "
+    "three months).",
+    "The rate stays flat after that: most customers are lost straight after their **first** order.",
+    "So: a second-order offer within **30 days** is the cheapest way to grow.",
+])
+ui.how_calculated(
+    "- A **cohort** = all customers whose first order (in the whole history) fell in the same month.\n"
+    "- Cell = customers of the cohort who ordered *k* months later ÷ cohort size. The table is built with "
+    "`pivot_table` (cohort × months since the first order).\n"
+    "- Cells that cannot be observed yet (e.g. 6 months after November 2011) stay empty; the averages are "
+    "weighted by cohort size and use only cohorts old enough to be observed.\n"
+    "- The December 2009 row is higher because the data starts there, so it includes long-standing customers."
+)
 ui.kpi_row([
     {"label": "Month 1", "value": pct(1),
      "help": "Share of new customers buying again 1 month after the first order "

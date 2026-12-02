@@ -12,10 +12,10 @@ f = state.current_filters()
 rfm = state.rfm_table(f)
 
 ui.page_header(
-    "Customer look-up",
-    "Type or pick a **Customer ID** to see the customer's RFM scores, segment, K-means cluster, "
-    "order history and the action the plan gives them – the view an account manager would use "
-    "before a call.",
+    "Customer profile",
+    "Pick one customer to see their scores, group, buying history and **what to offer them next** – "
+    "the page an account manager opens before a call.",
+    step="Step 1 · Know the customers",
 )
 ui.filter_note(f.label)
 
@@ -68,7 +68,7 @@ ui.kpi_row([
     {"label": "Average order", "value": f"£{row['AvgOrderValue']:,.0f}",
      "delta": f"all customers: £{rfm['Monetary'].sum() / rfm['Frequency'].sum():,.0f}"},
     {"label": "RFM cell", "value": row["RFM_Cell"], "delta": f"FM score {int(row['FM_Score'])}",
-     "help": "R, F and M scores side by side (5 = best). The segment comes from R and FM (see Segment explorer)."},
+     "help": "R, F and M scores side by side (5 = best). The segment comes from R and FM (see Customer groups)."},
 ])
 
 # Order history of this customer inside the filters
@@ -112,7 +112,7 @@ else:
             "Orders with their product that also contain it", format="%.0f%%", min_value=0, max_value=100),
         "Lift": st.column_config.NumberColumn(format="%.1fx"),
     })
-    st.caption("From the *Bought together* analysis: products that other customers usually order together with "
+    st.caption("From the *Product bundles* analysis: products that other customers usually order together with "
                "this customer's products, which this customer has never ordered. Add them to the next e-mail or call.")
 
 orders = (mine.groupby("Invoice", observed=True)

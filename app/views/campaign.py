@@ -13,10 +13,11 @@ f = state.current_filters()
 rfm = state.rfm_table(f)
 
 ui.page_header(
-    "Budget planner & AI e-mail",
-    "Turn the segments into a decision: how to split **one budget** between loyalty rewards and "
-    "win-back e-mails, and a first draft of the e-mail for any segment.",
-    "Who deserves the loyalty rewards, who deserves the win-back e-mails, and what do we say to them?",
+    "Budget plan & AI e-mail",
+    "Turn the groups into a plan: split **one budget** between loyalty rewards and win-back e-mails, "
+    "download the customer lists, and draft the e-mail.",
+    "Who deserves the loyalty rewards, who the win-back e-mails, and what do we say to them?",
+    step="Step 4 · Take action",
 )
 ui.filter_note(f.label)
 if rfm.empty:
@@ -63,6 +64,14 @@ gain = plan["Expected revenue"].sum()
 reached = int(plan["Customers funded"].sum())
 reward_spend = plan.loc[plan["Action"] == "Reward", "Budget"].sum()
 win_spend = plan.loc[plan["Action"] == "Win back", "Budget"].sum()
+if spent > 0:
+    _first = plan[plan["Budget"] > 0].iloc[0]
+    ui.in_short([
+        f"With **{ui.fmt_money(budget)}**, the plan reaches **{reached:,}** customers and should bring about "
+        f"**{ui.fmt_money(gain)}** extra revenue a year (£{gain / spent:,.2f} back per £1).",
+        f"First in line is **{_first['Segment']}** (highest return per £1); Lost customers get no paid budget.",
+        "Change the costs and uplifts above to your own numbers, then download the lists as Excel.",
+    ], title="The plan in short")
 ui.kpi_row([
     {"label": "Budget used", "value": ui.fmt_money(spent), "delta": f"of {ui.fmt_money(budget)}",
      "delta_color": "off"},

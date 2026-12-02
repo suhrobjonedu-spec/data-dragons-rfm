@@ -34,7 +34,7 @@ by hand (see "How we checked" below).
 2. **Recommendation totals mixed units.** The bundle recommendation gave its impact "over the period" (2 years). The
    other four gave theirs "a year", and the notebook added all five together. **Caught** by reading the printed
    recommendations. **Fixed** by turning the bundle impact into a yearly figure (`app/core/insights.py`).
-3. **A layout change hid table columns.** Making the *Segments* column wider on the Executive summary pushed
+3. **A layout change hid table columns.** Making the *Segments* column wider on the Executive summary (now *Overview*) pushed
    *Customers* and *Revenue share* out of view. **Caught** in the screenshot review. **Fixed** with fixed pixel
    widths.
 4. **A stray "trace 0" legend entry.** It appeared on the back-test chart after a reference line was added.
