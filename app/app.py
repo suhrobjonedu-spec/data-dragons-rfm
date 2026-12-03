@@ -65,6 +65,7 @@ with st.sidebar:
         f"{tx['CustomerID'].nunique():,} customers · "
         f"{tx['InvoiceDate'].min():%d %b %Y} – {tx['InvoiceDate'].max():%d %b %Y}"
     )
-    st.caption("Team 3 · Data Dragons · Programming for Business Analytics")
+    st.caption("Team 3 · Data Dragons · Programming for Business Analytics  \n"
+               "Nuriddin Inoyatov · Suhrobjon Shokirov · Shukhrat Mamaragimov")
 
 navigation.run()
