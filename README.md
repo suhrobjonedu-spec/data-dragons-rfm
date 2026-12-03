@@ -14,7 +14,7 @@
 newer customers, and nothing paid to *Lost* — and we show, with a back-test and a chi-square test, that these segments
 would have picked the right customers six months in advance.
 
-**Live demo:** _add the Streamlit Community Cloud link here after deploying (see "Deploy")._
+**Live demo:** <https://data-dragons-rfm.streamlit.app/>
 
 ![Overview](docs/screenshots/home.png)
 
@@ -50,6 +50,8 @@ would have picked the right customers six months in advance.
 | 5. AI use log | `ai_log.pdf` — draft: [`docs/ai_log.md`](docs/ai_log.md) | ✍️ team completes |
 | 6. Contribution sheet | [`docs/contribution_sheet.md`](docs/contribution_sheet.md) | ✍️ team fills in and signs |
 | Q&A preparation | [`docs/qa_prep.md`](docs/qa_prep.md) — likely questions and where the answer is in the code | 📌 |
+| Presentation guide | [`docs/presentation_guide.md`](docs/presentation_guide.md) — minute by minute: who says what, where, and which rubric points it earns | 📌 |
+| Demo video (backup) | [`docs/demo/walkthrough.mp4`](docs/demo/walkthrough.mp4) — 5-minute captioned walkthrough of every page | ✅ |
 
 ### Minimum analysis standard (handbook §1.3) — where each item is
 
@@ -160,7 +162,7 @@ also saved as PNG files in `reports/figures/` for the report and the slides.
 .venv/bin/python -m pytest
 ```
 
-37 tests: the scoring function, the segment grid, RFM values, every cleaning step on a small hand-made table, cohorts,
+39 tests: the scoring function, the segment grid, RFM values, every cleaning step on a small hand-made table, cohorts,
 product-pair lift, K-means (finds 4 known groups, stable), the back-test, the chi-square test and segment migration, the budget planner, the Excel campaign pack, next-best-product suggestions,
 the e-mail brief, checks on the real cleaned file, and every app page running without errors. GitHub Actions runs the
 tests and the notebook on every push.
@@ -179,7 +181,7 @@ declined request is retried on a fallback model.
 
 1. On <https://share.streamlit.io> → *Create app* → choose this repository, branch and main file `app/app.py`.
 2. *Advanced settings* → Python 3.13; optional *Secrets* → `ANTHROPIC_API_KEY = "..."`.
-3. Put the app's link at the top of this README and on the first slide (a QR code works well).
+3. The app is live at <https://data-dragons-rfm.streamlit.app/>; put the link and a QR code on the first slide.
 
 The world map on *Sales & seasons* loads its outlines from the Plotly CDN, so it needs an internet connection;
 every other chart works offline. Record a 1-minute screen video of the demo as a backup for presentation day.
