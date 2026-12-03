@@ -53,7 +53,7 @@ would have picked the right customers six months in advance.
 | 6. Contribution sheet | [`docs/contribution_sheet.md`](docs/contribution_sheet.md) | ✍️ team fills in and signs |
 | Q&A preparation | [`docs/qa_prep.md`](docs/qa_prep.md) — likely questions and where the answer is in the code | 📌 |
 | Presentation guide | [`docs/presentation_guide.md`](docs/presentation_guide.md) — minute by minute: who says what, where, and which rubric points it earns | 📌 |
-| Demo video (backup) | [`docs/demo/walkthrough.mp4`](docs/demo/walkthrough.mp4) — 5-minute captioned walkthrough of every page | ✅ |
+| Demo video (backup) | [`docs/demo/walkthrough.mp4`](docs/demo/walkthrough.mp4) — 5-minute narrated walkthrough of every page (English voice-over) | ✅ |
 
 ### Minimum analysis standard (handbook §1.3) — where each item is
 

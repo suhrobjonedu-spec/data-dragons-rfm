@@ -8,7 +8,7 @@ Speakers: **Nuriddin** (Inoyatov Nuriddin Jobir ugli) = the opening, the live de
  The lines in quotes are a script to adapt, not to read word for word: the rubric
 penalises "reads slides".
 
-A 5-minute captioned walkthrough of the app, `docs/demo/walkthrough.mp4`, shows the same flow (the backup video for the demo).
+A 5-minute narrated walkthrough of the app (English voice-over), `docs/demo/walkthrough.mp4`, shows the same flow (the backup video for the demo).
 
 ---
 

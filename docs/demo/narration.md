@@ -1,35 +1,35 @@
-# Walkthrough narration (English, male voice-over)
+# Walkthrough narration (English, male voice)
 
-Read this over `walkthrough.mp4`; each line starts at the time shown. About 300 seconds in total.
+The voice-over in `walkthrough.mp4` (Kokoro TTS, voice *am_michael*). Each line starts at the time shown.
 
-| Time | Section | Narration |
-| --- | --- | --- |
-| 0:00 | 1/10 Overview — the answer first | The app answers one question from the client: one budget — who gets a loyalty reward and who gets a win-back e-mail? The sidebar reads like a story: Overview to 1 Know the customers to 2 Sales patterns to 3 Check the groups to 4 Take action. |
-| 0:10 | 1/10 Four groups, four actions | Reward is 36% of customers but 82% of revenue to loyalty budget. Win back to win-back e-mails. Nurture to low-cost automated e-mails. Let go to no paid budget. The colour of a group means the same thing on every page. |
-| 0:22 | 1/10 At a glance | £19.0M revenue · the top 20% of customers bring 77% of it · and in our back-test 90% of Champions came back within 6 months. Below: why the budget follows this split, and how we know the groups are right. |
-| 0:32 | 1/10 How we know the groups are right | Three steps: 1) score every customer on recency, frequency and spend, 2) let K-means check the groups without our rules, 3) test the groups on what customers really did in the next 6 months. |
-| 0:43 | 1/10 Five recommendations | Five recommendations worth about £536K a year (£230K–£842K depending on the assumptions). Each one has a finding to action to estimated impact; the bar shows the conservative–optimistic range. |
-| 0:53 | 1/10 From a card to its customers | Every card has a button that opens its customers. Let’s click “See the Win back customers”. |
-| 1:00 | 2/10 Customer groups — Q3 and Q4 | The page opens with the Win back segments (At Risk, Can’t Lose Them) selected. Every page starts with an “In short” box: the 2–3 key findings with numbers. Method details sit in a collapsible panel. |
-| 1:10 | 2/10 The brief’s KPIs | Required by the brief: the selected segment’s size, revenue share and average order value. Click any segment pill and every number and chart updates. |
-| 1:20 | 2/10 Value map + action strategy | Left: the segment value map — tile size = revenue (or customers), colour = action. Right: the action strategy for the chosen segment, with a button that drafts the e-mail with AI. |
-| 1:30 | 2/10 Required charts | Also required by the brief: the segment comparison (share of customers to share of revenue ) and the cohort heatmap. Below them: revenue vs customer split and monthly revenue by group. |
-| 1:40 | 2/10 Top customers + CSV download | The best customers in the selection with their country, last order, orders, spend, segment and RFM score — and the brief’s download filtered data as CSV buttons. |
-| 1:50 | 3/10 Customer profile — one customer | What an account manager opens before a call: the customer’s R, F, M scores, segment, K-means cluster and monthly spend. Search by Customer ID. |
-| 2:00 | 3/10 What to offer next | Products that other customers usually buy together with this customer’s products, but this customer has never ordered — ready-made ideas for the next e-mail or call. |
-| 2:10 | 4/10 Sales & seasons — Q1 and Q2 | Sales peak every November (1.8× an average month); September–November bring 37% of the year. So the campaigns should go out in late August–September. |
-| 2:20 | 4/10 Time-based analysis | Required technique: monthly revenue with resample("MS") and a 3-month rolling average. Further down: the country map and the top products (Q2). |
-| 2:30 | 5/10 Repeat buying — Q5 cohorts | Only 23% of new customers order again the next month. Each heatmap row is a first-purchase month; each column is months later. Built with pivot_table. |
-| 2:41 | 6/10 Algorithm check — the required method | K-means groups the same customers without knowing our rules. Result: 4 groups, 66% of customers get the same action as from the rules, and 97% stay in their group on unseen data. |
-| 2:51 | 6/10 Choosing k | The elbow bends at k = 3–4 and k = 4 has the higher silhouette — so 4 clusters, the same number as our four marketing actions. |
-| 3:02 | 7/10 Proof — test on the future | Grouped with data up to 10 June 2011 only, then checked against the next 6 months: 90% of Champions came back, only 17% of Lost. Chi-square test: p < 0.001 — not chance. |
-| 3:15 | 7/10 Another cut-off date | We moved the cut-off date three months back: the numbers are recalculated, but the ranking holds — Champions always come back most, Lost least. |
-| 3:24 | 7/10 Segment migration | Where customers moved in 6 months: 68% of Champions stayed Champions, but about 30% of Loyal Customers slid into a win-back segment — the early-warning group. |
-| 3:35 | 8/10 Budget plan — the client’s decision | Enter the budget and costs: the plan funds segments by return per £1, highest first. Lost customers get no paid budget. |
-| 3:46 | 8/10 Change the budget to £50K | The summary, the KPI cards and the chart update at once. |
-| 3:53 | 8/10 Excel campaign pack | “Download the campaign pack (Excel)”: the plan plus one customer list per action, with the customers this budget can pay for flagged — ready for the marketing team. |
-| 4:04 | 8/10 AI e-mail — stretch goal | Claude only receives our numbers (see “What we send to Claude”) and is told not to invent facts. It also works without an API key — here it produced the offline template. |
-| 4:15 | 9/10 Product bundles — stretch goal | Products bought in the same order far more often than chance. Lift = how many times more often (42× is very strong). These pairs are ready-made bundles and e-mail ideas. |
-| 4:26 | 10/10 Data, method & glossary | Every term in plain English, the data source, the 11-step cleaning log (rows before/after), the methods and the limitations. |
-| 4:41 | 10/10 Filters apply to every page | The sidebar filters (period, market, countries) change every page. Let’s choose International — all numbers are recalculated for customers outside the UK. |
-| 4:51 | 10/10 Thank you | The cards now show international customers only. Run it yourself: streamlit run app/app.py to localhost:8501 · Team 3 · Data Dragons. |
+| Time | Narration |
+| --- | --- |
+| 0:00 | This is the Customer Segment Explorer by Data Dragons. It answers one question: with one budget, who gets a loyalty reward, and who gets a win-back e-mail? |
+| 0:11 | Every customer falls into one of four groups. The Reward group is thirty-six percent of customers, but eighty-two percent of revenue, so it gets the loyalty budget. |
+| 0:22 | At a glance: nineteen million pounds in revenue. The top twenty percent of customers bring seventy-seven percent of it, and ninety percent of Champions came back within six months. |
+| 0:34 | We check the groups in three steps: score every customer, let K-means find groups on its own, and test the groups on what customers really did next. |
+| 0:45 | Five recommendations are worth about five hundred and thirty-six thousand pounds a year, each with a finding, an action and an estimated impact. |
+| 0:55 | Each card opens its customers. Let's open the Win back group. |
+| 1:02 | The Customer groups page opens with the Win back segments selected. Every page starts with a short summary of the key numbers. |
+| 1:12 | Here are the numbers the brief asks for: the segment's size, its share of revenue, and its average order value. |
+| 1:22 | The value map shows each segment as a tile, sized by revenue. On the right, the action strategy, with a button that drafts the e-mail with AI. |
+| 1:32 | Below are the required charts: the segment comparison, customers against revenue, and the cohort heatmap. |
+| 1:42 | The top customers table shows each customer's country, last order, spend and R F M score, with buttons to download the data as CSV. |
+| 1:53 | The Customer profile page is what an account manager opens before a call: the scores, the segment, the cluster and the buying history. |
+| 2:03 | What to offer next lists products that similar customers buy together, but this customer has never ordered. |
+| 2:13 | Sales peak every November, at almost twice an average month. So campaigns should go out in late August and September. |
+| 2:23 | Monthly revenue is built with resample, and smoothed with a three-month rolling average. Below are the countries and the top products. |
+| 2:33 | Repeat buying: only twenty-three percent of new customers order again the next month. Each row of the heatmap is a group of new customers. |
+| 2:44 | K-means is our required method. It finds four groups on its own, and sixty-six percent of customers get the same action as from our rules. |
+| 2:54 | The elbow and the silhouette score both point to four clusters, the same number as our four marketing actions. |
+| 3:05 | This is our proof. We grouped customers with data up to June twenty eleven, then checked the next six months. Ninety percent of Champions came back, and only seventeen percent of Lost customers. A chi-square test shows this is not chance. |
+| 3:21 | If we move the cut-off date, the numbers change, but the ranking holds: Champions always come back the most. |
+| 3:31 | Segment migration gives an early warning: about thirty percent of Loyal Customers slid into a win-back group within six months. |
+| 3:41 | The budget plan turns this into a decision. It funds the segments with the highest return for every pound spent. |
+| 3:52 | We raise the budget to fifty thousand pounds, and the plan updates at once. |
+| 4:00 | The campaign pack downloads as one Excel file, with a customer list for each action, ready for the marketing team. |
+| 4:10 | As a stretch goal, the app drafts the e-mail with Claude. It only sees our numbers, and it works without an API key too. |
+| 4:21 | Product bundles shows products that are bought together far more often than chance, ready-made ideas for every campaign. |
+| 4:32 | The last page explains every term in plain English, with the data source, the eleven-step cleaning log, the methods and the limitations. |
+| 4:47 | The filters in the sidebar change every page. Let's choose International. |
+| 4:57 | Now every number shows international customers only. Thank you for watching. This was Team Three, Data Dragons. |
