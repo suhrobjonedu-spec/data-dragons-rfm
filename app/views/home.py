@@ -2,7 +2,7 @@
 import streamlit as st
 
 from core import charts, insights, validation
-from core.config import ACTION_COLOR, ACTIONS, SEGMENT_ACTION, SEGMENTS
+from core.config import ACTION_BUDGET, ACTION_COLOR, ACTION_TODO, ACTIONS, SEGMENT_ACTION, SEGMENTS
 from core.rfm import segment_summary, top_share_of_revenue
 from ui import components as ui
 from ui import state
@@ -32,62 +32,57 @@ st.markdown(
 <div class="dd-hero-lead">A UK online gift wholesaler has <b>one budget</b> for loyalty rewards and win-back
 e-mails. We scored all {len(rfm):,} customers on how recently, how often and how much they buy, put them
 into four action groups, and tested the groups on what customers did next. Here is who deserves which.</div>
-<div class="dd-hero-meta">Data: {f.label} · {len(tx):,} order lines · change the period or market in the sidebar</div>
+<div class="dd-hero-meta"><span>{f.label}</span><span>{len(tx):,} order lines</span><span>{len(rfm):,} customers</span>
+<span>Change the period or market in the sidebar</span></div>
 </div>""",
     unsafe_allow_html=True,
 )
 
 # --- The answer: four groups, four actions ------------------------------------------
-ACTION_INFO = {
-    "Reward": ("Loyalty budget", "VIP perks, volume discounts and early access to new ranges."),
-    "Win back": ("Win-back budget", "A personal call for Can't Lose Them, then a win-back e-mail series "
-                                    "with an offer for At Risk."),
-    "Nurture": ("Low-cost e-mails", "Automated onboarding and a second-order offer within 30 days."),
-    "Let go": ("No paid budget", "Free automated reminders only – almost none of them come back."),
-}
 by_action = summary.groupby("Action")[["Customers", "CustomerShare", "RevenueShare"]].sum().reindex(ACTIONS).fillna(0)
 segments_of = {a: [s for s in SEGMENTS if SEGMENT_ACTION[s] == a] for a in ACTIONS}
 CARD_ORDER = ["Reward", "Win back", "Nurture", "Let go"]          # in order of budget priority
 
 ui.section("The answer: four groups, four actions",
            "Every customer belongs to exactly one group. The colour of a group is the same on every page.")
-cards = []
-for action in CARD_ORDER:
+# One column per group: the card and, right under it, the button that opens that group
+for col, action in zip(st.columns(4, gap="small"), CARD_ORDER):
     row = by_action.loc[action]
-    budget, todo = ACTION_INFO[action]
-    cards.append(
-        f"""<div class="dd-card" style="--c:{ACTION_COLOR[action]}">
-<div class="dd-card-budget">{budget}</div>
+    with col:
+        st.markdown(
+            f"""<div class="dd-card" style="--c:{ACTION_COLOR[action]}">
+<div class="dd-card-head"><div class="dd-card-budget">{ACTION_BUDGET[action]}</div></div>
 <div class="dd-card-name">{action}</div>
 <div class="dd-card-big">{int(row['Customers']):,}</div>
 <div class="dd-card-small">customers ({row['CustomerShare']:.0%} of all)</div>
 <div class="dd-card-bar"><div style="width:{row['RevenueShare'] * 100:.1f}%"></div></div>
 <div class="dd-card-small"><b>{row['RevenueShare']:.0%} of revenue</b> · {', '.join(segments_of[action])}</div>
-<div class="dd-card-do">{todo}</div>
-</div>""")
-st.markdown(f"<div class='dd-cards'>{''.join(cards)}</div>", unsafe_allow_html=True)
-
-# One button per card: open the Customer groups page with that group already selected
-for col, action in zip(st.columns(4), CARD_ORDER):
-    if col.button(f"See the {action} customers", key=f"home_go_{action}", width="stretch",
-                  icon=":material/arrow_forward:", type="tertiary"):
-        st.session_state["seg_pick"] = segments_of[action]
-        st.switch_page("views/segments.py")
+<div class="dd-card-do">{ACTION_TODO[action]}</div>
+</div>""", unsafe_allow_html=True)
+        if st.button(f"See the {action} customers", key=f"home_go_{action}", width="stretch",
+                     icon=":material/arrow_forward:", type="tertiary"):
+            st.session_state["seg_pick"] = segments_of[action]
+            st.switch_page("views/segments.py")
 
 # --- Why this split, and how we know it is right ------------------------------------
 reward_rev = by_action.loc["Reward", "RevenueShare"]
 reward_cust = by_action.loc["Reward", "CustomerShare"]
+ui.section("At a glance")
+proof = (f"{bt.loc['Champions', 'ReturnRate']:.0%}" if not bt.empty and bt.loc["Champions", "Customers"] > 0 else "–")
+ui.kpi_row([
+    {"label": "Revenue", "value": ui.fmt_money(revenue), "chart": monthly.tolist(), "chart_type": "bar",
+     "help": "All valid sales in the filters, including guest checkouts. Bars = monthly revenue."},
+    {"label": "Top 20% of customers", "value": f"{top20:.0%}", "delta": "of revenue", "icon": ":material/star:",
+     "help": "Share of revenue from the 20% of customers who spend the most."},
+    {"label": "Reward group", "value": f"{reward_rev:.0%}", "icon": ":material/workspace_premium:",
+     "delta": f"of revenue from {reward_cust:.0%} of customers"},
+    {"label": "Champions came back", "value": proof, "icon": ":material/verified:",
+     "delta": "within 6 months (back-test)", "help": "Share of Champions (grouped on the cut-off date) who ordered "
+                                                    "again in the next 6 months. See Proof: 6 months later."},
+])
 left, right = st.columns([1.15, 1], gap="large")
 with left:
     ui.section("Why the budget follows this split")
-    ui.kpi_row([
-        {"label": "Revenue", "value": ui.fmt_money(revenue), "chart": monthly.tolist(),
-         "help": "All valid sales in the filters, including guest checkouts. Line = monthly revenue."},
-        {"label": "Top 20% of customers", "value": f"{top20:.0%}", "delta": "of revenue",
-         "help": "Share of revenue from the 20% of customers who spend the most."},
-        {"label": "Reward group", "value": f"{reward_rev:.0%}", "delta": f"of revenue from {reward_cust:.0%} "
-         "of customers"},
-    ])
     ui.chart(charts.action_split(summary),
              f"The Reward group is {reward_cust:.0%} of customers but {reward_rev:.0%} of revenue, while Let go is "
              f"{by_action.loc['Let go', 'CustomerShare']:.0%} of customers and "

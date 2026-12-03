@@ -57,3 +57,12 @@ def test_overview_button_opens_the_group(app):
     button.click().run()
     assert not app.exception
     assert set(app.session_state["seg_pick"]) == {"At Risk", "Can't Lose Them"}
+
+
+def test_strategy_button_opens_the_email_drafter(app):
+    app.switch_page("views/segments.py")
+    app.run()
+    next(b for b in app.button if b.label == "Draft marketing e-mail with AI").click().run()
+    assert not app.exception
+    assert app.session_state["em_seg"] in {"Champions", "At Risk", "Can't Lose Them", "Loyal Customers",
+                                           "Potential Loyalists", "New Customers", "Need Attention", "Lost"}

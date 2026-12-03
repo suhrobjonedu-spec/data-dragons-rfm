@@ -75,7 +75,7 @@ ui.kpi_row([
     {"label": "Reward pool's share", "value": f"{reward['NextRevenueShare'].sum():.0%}",
      "delta": "of next 6 months' £", "help": "Champions + Loyal Customers, as segmented on the cut-off date: "
                                               "their share of the revenue of the 6 months after it."},
-    {"label": "Chi-square test", "value": "p < 0.001" if test["p_value"] < 0.001 else f"p = {test['p_value']:.3f}",
+    {"label": "Chi-square p", "value": "<0.001" if test["p_value"] < 0.001 else f"{test['p_value']:.3f}",
      "delta": f"{validation.describe_strength(test['cramers_v'])} link",
      "help": f"Chi-square test of independence between segment and 'came back' (yes/no). "
              f"Cramér's V = {test['cramers_v']:.2f} (0 = no link, 1 = perfect)."},

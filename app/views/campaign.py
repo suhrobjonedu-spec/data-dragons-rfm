@@ -31,7 +31,7 @@ years = insights.years_between(f.start, min(f.end, state.data_end()))
 # 1. Budget planner
 # =============================================================================
 st.subheader("1 · Split the budget")
-with st.container(border=True):
+with st.container(border=True, key="card_campaign_1"):
     st.markdown("**Planning assumptions** – change them to match your own costs and past campaign results.")
     a1, a2, a3, a4 = st.columns(4)
     budget = a1.number_input("Total budget (£)", min_value=1_000, max_value=1_000_000, value=30_000,
@@ -79,8 +79,9 @@ ui.kpi_row([
     {"label": "Extra revenue / year", "value": ui.fmt_money(gain),
      "help": "Expected extra yearly revenue under the assumptions above."},
     {"label": "Return per £1", "value": f"£{gain / spent:,.2f}" if spent else "–"},
-    {"label": "Reward / win-back", "value": f"{reward_spend / spent:.0%} / {win_spend / spent:.0%}"
-     if spent else "–", "help": "Share of the spent budget going to loyalty rewards vs win-back e-mails."},
+    {"label": "Reward vs win-back", "value": f"{reward_spend / spent * 100:.0f} / {win_spend / spent * 100:.0f}"
+     if spent else "–", "delta": "% of the budget",
+     "help": "Share of the spent budget going to loyalty rewards vs win-back e-mails."},
 ])
 
 c1, c2 = st.columns([1, 1.3])
@@ -154,7 +155,9 @@ st.markdown("Claude writes a first draft from **our numbers only** (shown below)
 
 col_a, col_b = st.columns([1, 1.3])
 with col_a:
-    seg = st.selectbox("Segment", SEGMENTS, index=SEGMENTS.index("Can't Lose Them"), key="em_seg")
+    # "Draft marketing e-mail with AI" on Customer groups pre-selects the segment through session state.
+    seg = st.selectbox("Segment", SEGMENTS, key="em_seg",
+                       **({} if "em_seg" in st.session_state else {"index": SEGMENTS.index("Can't Lose Them")}))
     st.markdown(f"{ui.segment_badge(seg)} · action **{SEGMENT_ACTION[seg]}**  \n"
                 f"{SEGMENT_DESCRIPTION[seg]}", unsafe_allow_html=True)
     default_offer = {"Reward": "Free delivery on every order for the next 3 months",
@@ -204,7 +207,7 @@ with col_b:
         just_streamed = False
         if api_key:
             try:
-                with st.container(border=True):
+                with st.container(border=True, key="card_campaign_2"):
                     text = st.write_stream(llm.stream_email(brief, api_key))
                 st.session_state["email_text"] = text
                 just_streamed = True
@@ -224,14 +227,14 @@ with col_b:
     if st.session_state.get("email_text") and st.session_state.get("email_segment") == seg:
         # A draft that was streamed in this run is already on screen; otherwise show the saved one.
         if not st.session_state.get("email_streamed_now"):
-            with st.container(border=True):
+            with st.container(border=True, key="card_campaign_3"):
                 st.markdown(st.session_state["email_text"])
         st.caption(f"Source: {st.session_state['email_source']}. Check every fact and offer before sending.")
         st.download_button("Download the draft (.md)", data=st.session_state["email_text"].encode("utf-8"),
                            file_name=f"email_{seg.lower().replace(' ', '_').replace(chr(39), '')}.md",
                            mime="text/markdown", icon=":material/download:", on_click="ignore")
     elif len(members):
-        with st.container(border=True):
+        with st.container(border=True, key="card_campaign_4"):
             st.markdown(":material/mail: **The draft appears here.**")
             st.caption(f"One e-mail for the {len(members):,} *{seg}* customers, written from the brief above. "
                        "Change the offer, tone or language on the left, then click the button.")

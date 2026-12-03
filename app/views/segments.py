@@ -8,7 +8,8 @@ import pandas as pd
 import streamlit as st
 
 from core import charts
-from core.config import SEGMENT_ACTION, SEGMENT_DESCRIPTION, SEGMENT_PLAYBOOK, SEGMENTS
+from core.config import (ACTION_BUDGET, ACTION_COLOR, SEGMENT_ACTION, SEGMENT_DESCRIPTION, SEGMENT_PLAYBOOK,
+                         SEGMENTS)
 from core.rfm import pareto_curve, segment_summary, top_share_of_revenue
 from ui import components as ui
 from ui import state
@@ -87,7 +88,47 @@ ui.kpi_row([
      "help": "Median number of orders (Frequency)."},
 ])
 
-# --- Row 1: segment comparison + cohort heatmap ---------------------------------
+# --- Row 1: value map + action strategy for the chosen segment -----------------------
+focus = max(selected, key=lambda x: summary.loc[x, "Revenue"])          # the selected segment with most revenue
+focus_rows = rfm[rfm["Segment"].astype(str) == focus]
+focus_action = SEGMENT_ACTION[focus]
+left, right = st.columns([1.75, 1], gap="medium")
+with left:
+    size_by = st.segmented_control("Size tiles by", ["Revenue", "Customers"], default="Revenue",
+                                   key="vm_size", required=True) or "Revenue"
+    reward = summary[summary["Action"] == "Reward"]
+    ui.chart(
+        charts.segment_value_map(summary, size_by, selected),
+        f"Sized by {size_by.lower()}: the Reward group (green) holds {reward['RevenueShare'].sum():.0%} of revenue "
+        f"with {reward['CustomerShare'].sum():.0%} of customers; selected segments are drawn darker.",
+        key="value_map",
+    )
+with right:
+    aov_focus = focus_rows["Monetary"].sum() / max(focus_rows["Frequency"].sum(), 1)
+    st.markdown(
+        f"""<div class="dd-strategy">
+<span class="dd-strategy-tag">Target segment: {focus}</span>
+<div class="dd-strategy-title">Action strategy</div>
+<div class="dd-strategy-sub"><b style="color:{ACTION_COLOR[focus_action]}">{focus_action}</b> · {ACTION_BUDGET[focus_action]}</div>
+<div class="dd-strategy-box"><b>Who these customers are</b><span>{SEGMENT_DESCRIPTION[focus]}
+{len(focus_rows):,} customers · last order {focus_rows['Recency'].median():,.0f} days ago (median) ·
+{focus_rows['Frequency'].median():,.0f} orders · £{aov_focus:,.0f} per order.</span></div>
+<div class="dd-strategy-box"><b>Recommended action</b><span>{SEGMENT_PLAYBOOK[focus]}</span></div>
+<div class="dd-strategy-row">
+<div class="dd-strategy-box"><b>Share of revenue</b><span>{summary.loc[focus, 'RevenueShare']:.1%} from
+{summary.loc[focus, 'CustomerShare']:.1%} of customers</span></div>
+<div class="dd-strategy-box"><b>Budget</b><span>{ACTION_BUDGET[focus_action]}</span></div>
+</div></div>""",
+        unsafe_allow_html=True,
+    )
+    if st.button("Draft marketing e-mail with AI", type="primary", icon=":material/auto_awesome:",
+                 width="stretch", key="seg_draft"):
+        st.session_state["em_seg"] = focus
+        st.switch_page("views/campaign.py")
+    st.caption(f"Opens the AI e-mail drafter with *{focus}* selected, using this segment's numbers only.")
+    st.page_link("views/campaign.py", label="Plan the budget for all groups", icon=":material/arrow_forward:")
+
+# --- Row 2: segment comparison + cohort heatmap (both required by the brief) ---------
 c1, c2 = st.columns(2)
 with c1:
     top = summary.sort_values("RevenueShare", ascending=False).iloc[0]
@@ -115,15 +156,16 @@ with c2:
             key="seg_cohort",
         )
 
-# --- Row 2: customers scatter + revenue by action -------------------------------
+# --- Row 3: revenue vs customer split + revenue over time --------------------------
 c3, c4 = st.columns(2)
 with c3:
-    ui.chart(
-        charts.rfm_scatter(rfm, selected),
-        "Selected customers in blue: the further left (recent) and higher (big spend) a dot is, "
-        "the more valuable the customer – that corner is where the Champions live.",
-        key="scatter",
-    )
+    with st.container(border=True, key="card_split"):
+        st.markdown("<div class='dd-section' style='margin-top:0;font-size:1.15rem'>Revenue vs customer split</div>"
+                    "<p class='dd-section-sub'>Each bar = the segment's share of revenue.</p>", unsafe_allow_html=True)
+        ui.split_bars(summary, [x for x in SEGMENTS if summary.loc[x, "Customers"] > 0])
+        reward_rev = summary.loc[["Champions", "Loyal Customers"], "RevenueShare"].sum()
+        st.markdown(f":material/lightbulb: **Takeaway:** Champions and Loyal Customers bring "
+                    f"{reward_rev:.0%} of revenue – the loyalty budget should protect them first.")
 with c4:
     tx_cust = state.filtered_transactions(f, include_guests=False)
     tx_cust = tx_cust[tx_cust["CustomerID"].isin(rfm.index)]
@@ -144,29 +186,35 @@ with c4:
     )
 
 # --- Top customers ---------------------------------------------------------------
-st.subheader("Top customers in the selection")
-top_n = st.slider("How many customers to show", 10, 100, 20, step=10, key="top_n")
-table = (chosen.sort_values("Monetary", ascending=False).head(top_n).reset_index()
+ui.section(f"Top customers in the selection", f"{n_sel:,} customers · sorted by total spend · "
+           "the RFM score is recency-frequency-money, each 1 to 5")
+top_n = st.segmented_control("Show", [10, 25, 50], default=10, key="top_n", required=True,
+                             format_func=lambda n: f"Top {n}") or 10
+best = chosen.sort_values("Monetary", ascending=False).head(top_n).reset_index()
+with st.container(border=True, key="card_top_customers"):
+    ui.customer_table(best)
+
+table = (chosen.sort_values("Monetary", ascending=False).reset_index()
          [["CustomerID", "Segment", "Country", "Recency", "Frequency", "Monetary", "AvgOrderValue",
            "R_Score", "F_Score", "M_Score", "LastPurchase"]])
 table["Segment"] = table["Segment"].astype(str)
 table["Monetary"] = table["Monetary"].round(0).astype(int)
 table["AvgOrderValue"] = table["AvgOrderValue"].round(0).astype(int)
-st.dataframe(
-    table, width="stretch", hide_index=True,
-    column_config={
-        "CustomerID": st.column_config.NumberColumn("Customer", format="%d"),
-        "Recency": st.column_config.NumberColumn("Days since last order", format="%d"),
-        "Frequency": st.column_config.NumberColumn("Orders", format="%d"),
-        "Monetary": st.column_config.ProgressColumn("Total spend (£)", format="localized", min_value=0,
-                                                    max_value=int(table["Monetary"].max()) if len(table) else 1),
-        "AvgOrderValue": st.column_config.NumberColumn("Avg order (£)", format="localized"),
-        "R_Score": st.column_config.NumberColumn("R", help="Recency score 1-5"),
-        "F_Score": st.column_config.NumberColumn("F", help="Frequency score 1-5"),
-        "M_Score": st.column_config.NumberColumn("M", help="Monetary score 1-5"),
-        "LastPurchase": st.column_config.DatetimeColumn("Last order", format="D MMM YYYY"),
-    },
-)
+with st.expander(f"All {len(table):,} customers in the selection (sortable table)", icon=":material/table:"):
+    st.dataframe(
+        table, width="stretch", hide_index=True,
+        column_config={
+            "CustomerID": st.column_config.NumberColumn("Customer", format="%d"),
+            "Recency": st.column_config.NumberColumn("Days since last order", format="%d"),
+            "Frequency": st.column_config.NumberColumn("Orders", format="%d"),
+            "Monetary": st.column_config.NumberColumn("Total spend (£)", format="localized"),
+            "AvgOrderValue": st.column_config.NumberColumn("Avg order (£)", format="localized"),
+            "R_Score": st.column_config.NumberColumn("R", help="Recency score 1-5"),
+            "F_Score": st.column_config.NumberColumn("F", help="Frequency score 1-5"),
+            "M_Score": st.column_config.NumberColumn("M", help="Monetary score 1-5"),
+            "LastPurchase": st.column_config.DatetimeColumn("Last order", format="D MMM YYYY"),
+        },
+    )
 
 d1, d2 = st.columns(2)
 export = chosen.reset_index().assign(Segment=lambda d: d["Segment"].astype(str))
@@ -190,16 +238,16 @@ d2.download_button(
 )
 
 # --- Behind the segments ----------------------------------------------------------
-st.subheader("Behind the segments")
-c5, c6 = st.columns(2)
-with c5:
+ui.section("Behind the segments", "The rule grid, how concentrated revenue is, and every customer as a dot.")
+t1, t2, t3 = st.tabs(["Rule grid", "Top 20% (Pareto)", "Every customer"])
+with t1:
     ui.chart(
         charts.rfm_grid(rfm),
         "The grid is the rule book: recent + frequent/high-spend cells (top right) are Champions, "
         "old + low cells (bottom left) are Lost.",
         key="grid",
     )
-with c6:
+with t2:
     share = top_share_of_revenue(rfm["Monetary"], 0.2)
     ui.chart(
         charts.pareto_chart(pareto_curve(rfm["Monetary"]), share),
@@ -207,12 +255,13 @@ with c6:
         "more than losing hundreds of small buyers.",
         key="pareto",
     )
-ui.chart(
-    charts.segment_treemap(summary),
-    "Large pale tiles are many low-value customers (Lost); small dark tiles are few but valuable "
-    "customers – the Reward group is small in headcount but carries the business.",
-    key="treemap",
-)
+with t3:
+    ui.chart(
+        charts.rfm_scatter(rfm, selected),
+        "Selected customers are highlighted: the further left (recent) and higher (big spend) a dot is, "
+        "the more valuable the customer – that corner is where the Champions live.",
+        key="scatter",
+    )
 summary_view = summary.reset_index().rename(columns={"AvgRecency": "Avg days since last order",
                                                      "AvgFrequency": "Avg orders", "AvgMonetary": "Avg spend"})
 for col in ["Revenue", "Avg spend", "AvgOrderValue"]:

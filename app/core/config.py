@@ -87,6 +87,16 @@ SEGMENT_PLAYBOOK = {
 
 ACTIONS = ["Reward", "Nurture", "Win back", "Let go"]
 
+# The budget each action uses, and what marketing does (shown on the Overview and Customer groups pages).
+ACTION_BUDGET = {"Reward": "Loyalty budget", "Win back": "Win-back budget", "Nurture": "Low-cost e-mails",
+                 "Let go": "No paid budget"}
+ACTION_TODO = {
+    "Reward": "VIP perks, volume discounts and early access to new ranges.",
+    "Win back": "A personal call for Can't Lose Them, then a win-back e-mail series with an offer for At Risk.",
+    "Nurture": "Automated onboarding and a second-order offer within 30 days.",
+    "Let go": "Free automated reminders only – almost none of them come back.",
+}
+
 # Short names for small chart cells
 SEGMENT_SHORT = {
     "Champions": "Champions",
@@ -102,27 +112,29 @@ SEGMENT_SHORT = {
 # ---------------------------------------------------------------------------
 # Colour system (validated palette; see README "Design notes")
 # ---------------------------------------------------------------------------
-# Categorical slots in their fixed, colour-blind-checked order.
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+# Categorical slots in a fixed order. The first three are the action colours; they differ
+# in lightness as well as hue (dark green, mid terracotta, light gold), so they stay apart
+# for colour-blind readers too.
+SERIES = ["#24583F", "#C8553D", "#D9A441", "#4F7CA8", "#8E6C8A", "#3E8E7E", "#B07D48", "#6F6A60"]
 
-# Action groups use the first three slots (they pass the all-pairs colour-blind
-# check, so they are safe even in scatter plots) plus a muted grey for "Let go".
 ACTION_COLOR = {
-    "Reward": SERIES[0],     # blue
-    "Win back": SERIES[1],   # orange
-    "Nurture": SERIES[2],    # aqua
-    "Let go": "#a8a69f",     # muted grey = de-emphasised on purpose
+    "Reward": SERIES[0],     # forest green  - protect and reward
+    "Win back": SERIES[1],   # terracotta    - act now
+    "Nurture": SERIES[2],    # gold          - grow
+    "Let go": "#A8A196",     # warm grey     - de-emphasised on purpose
 }
 SEGMENT_COLOR = {seg: ACTION_COLOR[SEGMENT_ACTION[seg]] for seg in SEGMENTS}
 
-# One-hue sequential ramp (light -> dark) for heatmaps and maps.
-BLUE_RAMP = ["#eef4fc", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
+# One-hue sequential ramp (light -> dark green) for heatmaps and maps.
+RAMP = ["#F3F0E4", "#DDE9D6", "#BBD7B9", "#8FBE95", "#5F9F70", "#3B7F55", "#245E40", "#143F2B"]
+BLUE_RAMP = RAMP          # old name, kept so existing imports keep working
 
-# Neutral ink and chrome.
-INK = "#0b0b0b"
-INK_2 = "#52514e"
-MUTED = "#898781"
-GRID = "#e1e0d9"
-AXIS = "#c3c2b7"
+# Neutral ink and chrome (warm, to sit on the paper background).
+INK = "#1B1F1C"
+INK_2 = "#55584F"
+MUTED = "#8A877D"
+GRID = "#E8E2D5"
+AXIS = "#CFC8B8"
 HIGHLIGHT = SERIES[0]
-DIMMED = "#d6d4ce"
+DIMMED = "#DAD4C7"
+CARD = "#FFFDF9"
