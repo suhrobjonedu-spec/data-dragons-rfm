@@ -58,7 +58,7 @@ by hand (see "How we checked" below).
 
 ## How we checked the AI's work
 
-- **Unit tests** (37): the scoring function, the segment grid, each cleaning step on a hand-made table, cohorts, lift,
+- **Unit tests** (39): the scoring function, the segment grid, each cleaning step on a hand-made table, cohorts, lift,
   K-means on known groups, the back-test (no leakage), the chi-square test, and every app page.
 - **Numbers checked by hand.** *Team: recompute 2–3 numbers yourselves and write them here, e.g. the Champions'
   revenue share with a pivot table in Excel, or the top-20% share.*
