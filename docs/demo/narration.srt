@@ -1,115 +1,115 @@
 1
-00:00:00,000 --> 00:00:09,000
-The app answers one question from the client: one budget — who gets a loyalty reward and who gets a win-back e-mail? The sidebar reads like a story: Overview to 1 Know the customers to 2 Sales patterns to 3 Check the groups to 4 Take action.
+00:00:00,000 --> 00:00:09,900
+This is the Customer Segment Explorer by Data Dragons. It answers one question: with one budget, who gets a loyalty reward, and who gets a win-back e-mail?
 
 2
-00:00:10,879 --> 00:00:20,379
-Reward is 36% of customers but 82% of revenue to loyalty budget. Win back to win-back e-mails. Nurture to low-cost automated e-mails. Let go to no paid budget. The colour of a group means the same thing on every page.
+00:00:11,133 --> 00:00:21,033
+Every customer falls into one of four groups. The Reward group is thirty-six percent of customers, but eighty-two percent of revenue, so it gets the loyalty budget.
 
 3
-00:00:22,303 --> 00:00:30,803
-£19.0M revenue · the top 20% of customers bring 77% of it · and in our back-test 90% of Champions came back within 6 months. Below: why the budget follows this split, and how we know the groups are right.
+00:00:22,567 --> 00:00:32,467
+At a glance: nineteen million pounds in revenue. The top twenty percent of customers bring seventy-seven percent of it, and ninety percent of Champions came back within six months.
 
 4
-00:00:32,646 --> 00:00:41,146
-Three steps: 1) score every customer on recency, frequency and spend, 2) let K-means check the groups without our rules, 3) test the groups on what customers really did in the next 6 months.
+00:00:34,700 --> 00:00:44,600
+We check the groups in three steps: score every customer, let K-means find groups on its own, and test the groups on what customers really did next.
 
 5
-00:00:43,010 --> 00:00:51,510
-Five recommendations worth about £536K a year (£230K–£842K depending on the assumptions). Each one has a finding to action to estimated impact; the bar shows the conservative–optimistic range.
+00:00:45,067 --> 00:00:54,967
+Five recommendations are worth about five hundred and thirty-six thousand pounds a year, each with a finding, an action and an estimated impact.
 
 6
-00:00:53,440 --> 00:00:57,940
-Every card has a button that opens its customers. Let’s click “See the Win back customers”.
+00:00:55,500 --> 00:01:02,467
+Each card opens its customers. Let's open the Win back group.
 
 7
-00:01:00,395 --> 00:01:08,895
-The page opens with the Win back segments (At Risk, Can’t Lose Them) selected. Every page starts with an “In short” box: the 2–3 key findings with numbers. Method details sit in a collapsible panel.
+00:01:02,467 --> 00:01:12,367
+The Customer groups page opens with the Win back segments selected. Every page starts with a short summary of the key numbers.
 
 8
-00:01:10,669 --> 00:01:18,169
-Required by the brief: the selected segment’s size, revenue share and average order value. Click any segment pill and every number and chart updates.
+00:01:12,767 --> 00:01:22,300
+Here are the numbers the brief asks for: the segment's size, its share of revenue, and its average order value.
 
 9
-00:01:20,184 --> 00:01:28,684
-Left: the segment value map — tile size = revenue (or customers), colour = action. Right: the action strategy for the chosen segment, with a button that drafts the e-mail with AI.
+00:01:22,300 --> 00:01:32,200
+The value map shows each segment as a tile, sized by revenue. On the right, the action strategy, with a button that drafts the e-mail with AI.
 
 10
-00:01:30,633 --> 00:01:38,633
-Also required by the brief: the segment comparison (share of customers to share of revenue ) and the cohort heatmap. Below them: revenue vs customer split and monthly revenue by group.
+00:01:32,767 --> 00:01:42,667
+Below are the required charts: the segment comparison, customers against revenue, and the cohort heatmap.
 
 11
-00:01:40,783 --> 00:01:48,283
-The best customers in the selection with their country, last order, orders, spend, segment and RFM score — and the brief’s download filtered data as CSV buttons.
+00:01:42,933 --> 00:01:52,833
+The top customers table shows each customer's country, last order, spend and R F M score, with buttons to download the data as CSV.
 
 12
-00:01:50,572 --> 00:01:58,572
-What an account manager opens before a call: the customer’s R, F, M scores, segment, K-means cluster and monthly spend. Search by Customer ID.
+00:01:53,367 --> 00:02:03,267
+The Customer profile page is what an account manager opens before a call: the scores, the segment, the cluster and the buying history.
 
 13
-00:02:00,572 --> 00:02:08,072
-Products that other customers usually buy together with this customer’s products, but this customer has never ordered — ready-made ideas for the next e-mail or call.
+00:02:03,367 --> 00:02:13,133
+What to offer next lists products that similar customers buy together, but this customer has never ordered.
 
 14
-00:02:10,323 --> 00:02:18,823
-Sales peak every November (1.8× an average month); September–November bring 37% of the year. So the campaigns should go out in late August–September.
+00:02:13,133 --> 00:02:23,033
+Sales peak every November, at almost twice an average month. So campaigns should go out in late August and September.
 
 15
-00:02:20,625 --> 00:02:28,125
-Required technique: monthly revenue with resample("MS") and a 3-month rolling average. Further down: the country map and the top products (Q2).
+00:02:23,467 --> 00:02:33,200
+Monthly revenue is built with resample, and smoothed with a three-month rolling average. Below are the countries and the top products.
 
 16
-00:02:30,355 --> 00:02:38,855
-Only 23% of new customers order again the next month. Each heatmap row is a first-purchase month; each column is months later. Built with pivot_table.
+00:02:33,200 --> 00:02:43,100
+Repeat buying: only twenty-three percent of new customers order again the next month. Each row of the heatmap is a group of new customers.
 
 17
-00:02:41,522 --> 00:02:50,022
-K-means groups the same customers without knowing our rules. Result: 4 groups, 66% of customers get the same action as from the rules, and 97% stay in their group on unseen data.
+00:02:44,400 --> 00:02:54,300
+K-means is our required method. It finds four groups on its own, and sixty-six percent of customers get the same action as from our rules.
 
 18
-00:02:51,925 --> 00:02:59,925
-The elbow bends at k = 3–4 and k = 4 has the higher silhouette — so 4 clusters, the same number as our four marketing actions.
+00:02:54,833 --> 00:03:04,733
+The elbow and the silhouette score both point to four clusters, the same number as our four marketing actions.
 
 19
-00:03:02,190 --> 00:03:11,190
-Grouped with data up to 10 June 2011 only, then checked against the next 6 months: 90% of Champions came back, only 17% of Lost. Chi-square test: p < 0.001 — not chance.
+00:03:05,100 --> 00:03:14,000
+This is our proof. We grouped customers with data up to June twenty eleven, then checked the next six months. Ninety percent of Champions came back, and only seventeen percent of Lost customers. A chi-square test shows this is not chance.
 
 20
-00:03:15,161 --> 00:03:22,661
-We moved the cut-off date three months back: the numbers are recalculated, but the ranking holds — Champions always come back most, Lost least.
+00:03:21,300 --> 00:03:31,067
+If we move the cut-off date, the numbers change, but the ranking holds: Champions always come back the most.
 
 21
-00:03:24,917 --> 00:03:32,917
-Where customers moved in 6 months: 68% of Champions stayed Champions, but about 30% of Loyal Customers slid into a win-back segment — the early-warning group.
+00:03:31,067 --> 00:03:40,967
+Segment migration gives an early warning: about thirty percent of Loyal Customers slid into a win-back group within six months.
 
 22
-00:03:35,239 --> 00:03:42,739
-Enter the budget and costs: the plan funds segments by return per £1, highest first. Lost customers get no paid budget.
+00:03:41,400 --> 00:03:51,300
+The budget plan turns this into a decision. It funds the segments with the highest return for every pound spent.
 
 23
-00:03:46,050 --> 00:03:52,050
-The summary, the KPI cards and the chart update at once.
+00:03:52,233 --> 00:04:00,067
+We raise the budget to fifty thousand pounds, and the plan updates at once.
 
 24
-00:03:53,874 --> 00:04:01,374
-“Download the campaign pack (Excel)”: the plan plus one customer list per action, with the customers this budget can pay for flagged — ready for the marketing team.
+00:04:00,067 --> 00:04:09,967
+The campaign pack downloads as one Excel file, with a customer list for each action, ready for the marketing team.
 
 25
-00:04:04,718 --> 00:04:13,218
-Claude only receives our numbers (see “What we send to Claude”) and is told not to invent facts. It also works without an API key — here it produced the offline template.
+00:04:10,933 --> 00:04:20,833
+As a stretch goal, the app drafts the e-mail with Claude. It only sees our numbers, and it works without an API key too.
 
 26
-00:04:15,450 --> 00:04:23,950
-Products bought in the same order far more often than chance. Lift = how many times more often (42× is very strong). These pairs are ready-made bundles and e-mail ideas.
+00:04:21,667 --> 00:04:31,567
+Product bundles shows products that are bought together far more often than chance, ready-made ideas for every campaign.
 
 27
-00:04:26,180 --> 00:04:33,680
-Every term in plain English, the data source, the 11-step cleaning log (rows before/after), the methods and the limitations.
+00:04:32,400 --> 00:04:42,300
+The last page explains every term in plain English, with the data source, the eleven-step cleaning log, the methods and the limitations.
 
 28
-00:04:41,051 --> 00:04:48,551
-The sidebar filters (period, market, countries) change every page. Let’s choose International — all numbers are recalculated for customers outside the UK.
+00:04:47,300 --> 00:04:57,200
+The filters in the sidebar change every page. Let's choose International.
 
 29
-00:04:51,735 --> 00:04:59,735
-The cards now show international customers only. Run it yourself: streamlit run app/app.py to localhost:8501 · Team 3 · Data Dragons.
+00:04:57,000 --> 00:05:06,500
+Now every number shows international customers only. Thank you for watching. This was Team Three, Data Dragons.
