@@ -2,6 +2,8 @@
 
 **Team 3 · Data Dragons** · Programming for Business Analytics (400244-001) · Final group project
 
+**Team:** Inoyatov Nuriddin Jobir ugli (team lead) · Shokirov Suhrobjon Kobiljon ugli · Mamaragimov Shukhrat Akmalovich
+
 ![CI](https://github.com/suhrobjonedu-spec/data-dragons-rfm/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue)
 ![Streamlit](https://img.shields.io/badge/app-Streamlit-ff4b4b)

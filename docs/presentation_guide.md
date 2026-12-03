@@ -4,15 +4,15 @@
 structure (§5): client and question 1 min → data and cleaning 2 min → key findings 4 min → live demo 3 min →
 recommendations and limitations 2 min.
 
-Speakers: **A** = problem and cleaning, **B** = findings, **C** = model and proof, **D** = demo and recommendations.
-Replace the letters with names. The lines in quotes are a script to adapt, not to read word for word: the rubric
+Speakers: **Nuriddin** (Inoyatov Nuriddin Jobir ugli) = the opening, the live demo and the recommendations; **Suhrobjon** (Shokirov Suhrobjon Kobiljon ugli) = data, cleaning and the findings Q1–Q5; **Shukhrat** (Mamaragimov Shukhrat Akmalovich) = K-means, the proof and the limitations.
+ The lines in quotes are a script to adapt, not to read word for word: the rubric
 penalises "reads slides".
 
 A 5-minute captioned walkthrough of the app, `docs/demo/walkthrough.mp4`, shows the same flow (the backup video for the demo).
 
 ---
 
-## 0:00–1:00 · The client and the question — A
+## 0:00–1:00 · The client and the question — Nuriddin
 
 **Rubric 1 · Business problem and questions (10).** Excellent = clear client, decision and success measure; every
 step links back to a question.
@@ -29,7 +29,7 @@ step links back to a question.
 
 ---
 
-## 1:00–3:00 · The data and how we cleaned it — A
+## 1:00–3:00 · The data and how we cleaned it — Suhrobjon
 
 **Rubric 2 · Data cleaning (10).** Excellent = 6+ steps in a cleaning-log table with reasons and row counts,
 sensible handling of missing values and outliers, useful new columns.
@@ -49,7 +49,7 @@ checkouts are flagged, not deleted.
 
 ---
 
-## 3:00–7:00 · Key findings, 4–5 charts — B (Q1–Q5), then C (model)
+## 3:00–7:00 · Key findings, 4–5 charts — Suhrobjon (Q1–Q5), then Shukhrat (model)
 
 **Rubric 3 · Analysis depth (15)** = all questions answered; merge/reshape, time-based analysis and an own function
 used well; results checked for sense.
@@ -58,14 +58,14 @@ Plotly charts.
 
 | Time | Speaker | Show | Say (the number is the point) | Technique to name |
 |---|---|---|---|---|
-| 3:00 | B | Slide 4 / **Customer groups** | "Every customer gets an R, F and M score from 1 to 5 with **our own function** `score_1_to_5()`; the rule grid turns the scores into 8 segments and 4 actions." (Q3) | own function |
-| 3:45 | B | Slide 2 / Overview | "**The top 20% of customers bring 77% of revenue**; Champions are 21% of customers and 68% of revenue." (Q4) | Pareto |
-| 4:15 | B | Slide 5 / **Sales & seasons** | "Sales peak every **November**, 1.8× an average month; September–November is 37% of the year. So campaigns go out in **late August**." (Q1) | `resample("MS")` + `rolling(3)` |
-| 4:45 | B | **Sales & seasons** map | "The UK is 85% of revenue; Ireland, the Netherlands and Germany lead abroad; the top 10 of 4,680 products are only 8%." (Q2) | |
-| 5:00 | B | Slide 6 / **Repeat buying** | "Only **23%** of new customers order again the next month — most are lost after the first order." (Q5) | `pivot_table` |
-| 5:30 | C | Slide 7 / **Algorithm check** | "K-means groups customers without our rules. The elbow and the silhouette both point to **4 clusters**; **66%** of customers get the same action, and **97%** of customers the model never saw land in the same cluster." | scikit-learn K-means |
-| 6:15 | C | Slide 8 / **Proof: 6 months later** | "We grouped customers using only orders before 10 June 2011 and checked the next 6 months: **90% of Champions came back, 17% of Lost**. A chi-square test says this is not chance (p < 0.001)." | SciPy chi-square |
-| 6:45 | C | Slide 9 / migration | "Early warning: **30% of Loyal Customers** slid into a win-back segment within 6 months." | |
+| 3:00 | Suhrobjon | Slide 4 / **Customer groups** | "Every customer gets an R, F and M score from 1 to 5 with **our own function** `score_1_to_5()`; the rule grid turns the scores into 8 segments and 4 actions." (Q3) | own function |
+| 3:45 | Suhrobjon | Slide 2 / Overview | "**The top 20% of customers bring 77% of revenue**; Champions are 21% of customers and 68% of revenue." (Q4) | Pareto |
+| 4:15 | Suhrobjon | Slide 5 / **Sales & seasons** | "Sales peak every **November**, 1.8× an average month; September–November is 37% of the year. So campaigns go out in **late August**." (Q1) | `resample("MS")` + `rolling(3)` |
+| 4:45 | Suhrobjon | **Sales & seasons** map | "The UK is 85% of revenue; Ireland, the Netherlands and Germany lead abroad; the top 10 of 4,680 products are only 8%." (Q2) | |
+| 5:00 | Suhrobjon | Slide 6 / **Repeat buying** | "Only **23%** of new customers order again the next month — most are lost after the first order." (Q5) | `pivot_table` |
+| 5:30 | Shukhrat | Slide 7 / **Algorithm check** | "K-means groups customers without our rules. The elbow and the silhouette both point to **4 clusters**; **66%** of customers get the same action, and **97%** of customers the model never saw land in the same cluster." | scikit-learn K-means |
+| 6:15 | Shukhrat | Slide 8 / **Proof: 6 months later** | "We grouped customers using only orders before 10 June 2011 and checked the next 6 months: **90% of Champions came back, 17% of Lost**. A chi-square test says this is not chance (p < 0.001)." | SciPy chi-square |
+| 6:45 | Shukhrat | Slide 9 / migration | "Early warning: **30% of Loyal Customers** slid into a win-back segment within 6 months." | |
 
 **Rubric 4 · Required model (10).** Excellent = method set up correctly, result and its limits explained in plain
 words, result used in a recommendation. Say all three:
@@ -82,7 +82,7 @@ are interactive Plotly charts (§6). In the app every chart has a takeaway under
 
 ---
 
-## 7:00–10:00 · Live demo — D
+## 7:00–10:00 · Live demo — Nuriddin
 
 **Rubric 6 · Interactive app (15)**, which also decides the **Best App** award. Excellent = runs without errors; 3+
 working filters that update the KPIs and 4+ charts; the extra page from the brief works; CSV download works;
@@ -105,7 +105,7 @@ running `streamlit run app/app.py` as a backup, and keep the walkthrough video r
 
 ---
 
-## 10:00–12:00 · Recommendations and limitations — D, then A
+## 10:00–12:00 · Recommendations and limitations — Nuriddin, then Shukhrat
 
 **Rubric 7 · Insights and recommendations (10).** Excellent = 3+ specific, actionable recommendations, each backed
 by a number and an estimated business impact.
@@ -123,7 +123,7 @@ by a number and an estimated business impact.
 > "Together about **£536K a year**. These are planning assumptions, so we show a range and recommend a **10%
 > hold-out group** — because 39% of lapsed customers came back with no e-mail at all."
 
-**Limitations (A, 30 s):** assumed uplifts; guest checkouts (13.5% of revenue) cannot be segmented; partial returns
+**Limitations (Shukhrat, 30 s):** assumed uplifts; guest checkouts (13.5% of revenue) cannot be segmented; partial returns
 cannot be matched; one retailer over two years. **Close:** "Reward the 2,074 who carry the business. Win back the
 395 we can't lose."
 
