@@ -16,10 +16,11 @@ import plotly.graph_objects as go
 import plotly.io as pio
 from plotly.subplots import make_subplots
 
-from .config import (ACTION_COLOR, ACTIONS, AXIS, BLUE_RAMP, DIMMED, GRID, HIGHLIGHT, INK,
+from .config import (ACTION_COLOR, ACTIONS, AXIS, BLUE_RAMP, CARD, DIMMED, GRID, HIGHLIGHT, INK,
                      INK_2, MUTED, SEGMENT_ACTION, SEGMENT_COLOR, SEGMENTS, SERIES)
 
-FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+HEADING_FONT = 'Fraunces, Georgia, "Times New Roman", serif'
 BLUE_SCALE = [[i / (len(BLUE_RAMP) - 1), c] for i, c in enumerate(BLUE_RAMP)]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -44,7 +45,8 @@ def _register_template() -> None:
     )
     pio.templates["dragons"] = go.layout.Template(layout=go.Layout(
         font=dict(family=FONT, size=13, color=INK),
-        title=dict(font=dict(size=16, color=INK), x=0.005, xanchor="left", y=0.98, yanchor="top"),
+        title=dict(font=dict(size=18, color=INK, family=HEADING_FONT, weight=600), x=0.005, xanchor="left",
+                   y=0.98, yanchor="top"),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         colorway=SERIES,
@@ -162,7 +164,7 @@ def country_map(country: pd.DataFrame) -> go.Figure:
                       thickness=10, len=0.75, outlinewidth=0, tickfont=dict(color=INK_2, size=11)),
     ))
     fig.update_geos(projection_type="natural earth", showframe=False, showcoastlines=False,
-                    showcountries=True, countrycolor="white", landcolor="#ecebe6", bgcolor="rgba(0,0,0,0)",
+                    showcountries=True, countrycolor="white", landcolor="#E9E3D6", bgcolor="rgba(0,0,0,0)",
                     lataxis_range=[-45, 72], lonaxis_range=[-130, 160])
     fig.update_layout(margin=dict(l=0, r=0, t=56, b=0))
     return _base(fig, "Where the revenue comes from (colour on a log scale)", height=480, legend=False)
@@ -216,32 +218,51 @@ def segment_dumbbell(summary: pd.DataFrame, selected: list[str],
     return _base(fig, title, height=420)
 
 
-def segment_treemap(summary: pd.DataFrame) -> go.Figure:
-    """Tiles sized by number of customers, coloured by average spend per customer."""
+def _tint(hex_color: str, keep: float) -> str:
+    """Mix a colour with white: keep=1 is the colour itself, keep=0 is white."""
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return "#{:02x}{:02x}{:02x}".format(*(round(255 - (255 - c) * keep) for c in (r, g, b)))
+
+
+def segment_value_map(summary: pd.DataFrame, size_by: str = "Revenue",
+                      selected: list[str] | None = None) -> go.Figure:
+    """Treemap: action groups contain their segments; tile size = revenue or customers.
+    Colour = the action; segments that are not selected are drawn lighter."""
     s = summary[summary["Customers"] > 0].reset_index()
+    selected = selected or list(s["Segment"])
     root = "All customers"
-    labels = list(s["Segment"]) + ACTIONS + [root]
-    parents = [SEGMENT_ACTION[x] for x in s["Segment"]] + [root] * len(ACTIONS) + [""]
-    values = list(s["Customers"]) + [0] * (len(ACTIONS) + 1)
-    spend = list(s["AvgMonetary"]) + [np.nan] * (len(ACTIONS) + 1)
-    text = [f"{c:,} customers<br>{r:.0%} of revenue" for c, r in zip(s["Customers"], s["RevenueShare"])] \
-        + [""] * (len(ACTIONS) + 1)
-    # Parent tiles (the four actions) get the lowest value so their headers stay light.
-    low = float(np.nanmin(spend[: len(s)])) if len(s) else 0.0
-    spend = [v if not np.isnan(v) else low for v in spend]
+    labels, parents, values, colors, texts = [root], [""], [0], [CARD], [""]
+    for action in ACTIONS:
+        part = s[s["Segment"].map(SEGMENT_ACTION) == action]
+        if part.empty:
+            continue
+        labels.append(action)
+        parents.append(root)
+        values.append(0)
+        colors.append(_tint(ACTION_COLOR[action], 0.16))
+        texts.append(f"{part['RevenueShare'].sum():.0%} of revenue")
+        for _, row in part.iterrows():
+            labels.append(row["Segment"])
+            parents.append(action)
+            values.append(float(row["Revenue"] if size_by == "Revenue" else row["Customers"]))
+            colors.append(_tint(ACTION_COLOR[action], 1.0 if row["Segment"] in selected else 0.45))
+            texts.append(f"{compact_money(row['Revenue'])} · {row['RevenueShare']:.0%} of revenue<br>"
+                         f"{int(row['Customers']):,} customers")
+    def text_on(hex_color: str) -> str:              # light text on dark tiles, dark text on light ones
+        h = hex_color.lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        return "#FFFDF9" if 0.299 * r + 0.587 * g + 0.114 * b < 0.6 else INK
+
     fig = go.Figure(go.Treemap(
-        labels=labels, parents=parents, values=values, branchvalues="remainder", text=text,
-        textinfo="label+text",
-        marker=dict(colors=spend, colorscale=BLUE_SCALE, line=dict(width=2, color="white"),
-                    colorbar=dict(title=dict(text="Avg spend<br>per customer", font=dict(color=INK_2, size=11)),
-                                  tickprefix="£", thickness=10, outlinewidth=0,
-                                  tickfont=dict(color=INK_2, size=11))),
-        hovertemplate="%{label}<br>%{value:,} customers<br>Avg spend £%{color:,.0f}<extra></extra>",
-        tiling=dict(pad=2), pathbar=dict(visible=False), maxdepth=3,
-        insidetextfont=dict(size=13), textposition="top left",
+        labels=labels, parents=parents, values=values, branchvalues="remainder", text=texts,
+        textinfo="label+text", textposition="top left", marker=dict(colors=colors, line=dict(width=3, color=CARD)),
+        textfont=dict(size=14, color=[text_on(c) for c in colors]), pathbar=dict(visible=False), tiling=dict(pad=4),
+        hovertemplate="%{label}<br>%{text}<extra></extra>",
     ))
     fig.update_layout(margin=dict(l=0, r=0, t=56, b=0))
-    return _base(fig, "Segments grouped by marketing action (size = customers)", height=420, legend=False)
+    title = "Segment value map: tile size = " + ("revenue" if size_by == "Revenue" else "number of customers")
+    return _base(fig, title, height=470, legend=False)
 
 
 def rfm_grid(rfm: pd.DataFrame) -> go.Figure:
@@ -296,7 +317,7 @@ def pareto_chart(curve: pd.DataFrame, top_share: float) -> go.Figure:
                     line=dict(color=AXIS, width=1.5), hoverinfo="skip")
     fig.add_scatter(x=curve["CustomerShare"], y=curve["RevenueShare"], mode="lines",
                     name="Actual (biggest spenders first)", line=dict(color=HIGHLIGHT, width=2),
-                    fill="tozeroy", fillcolor="rgba(42,120,214,0.10)",
+                    fill="tozeroy", fillcolor="rgba(36,88,63,0.10)",
                     hovertemplate="Top %{x:.0%} of customers<br>bring %{y:.0%} of revenue<extra></extra>")
     fig.add_scatter(x=[0.2], y=[top_share], mode="markers", showlegend=False,
                     marker=dict(size=11, color=SERIES[1], line=dict(width=2, color="white")),

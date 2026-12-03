@@ -1,11 +1,28 @@
+# Look of the app: warm paper background, deep forest green, serif headings (Fraunces),
+# Inter for text. Fonts come from Google Fonts; offline, Georgia / system sans are used.
 [theme]
 base = "light"
-primaryColor = "#2a78d6"
-backgroundColor = "#fcfcfb"
-secondaryBackgroundColor = "#f3f2ee"
-textColor = "#0b0b0b"
-borderColor = "#e1e0d9"
-baseRadius = "0.6rem"
+primaryColor = "#1F4D3A"
+backgroundColor = "#F6F2EA"
+secondaryBackgroundColor = "#EDE7DB"
+textColor = "#1B1F1C"
+borderColor = "#E4DCCC"
+linkColor = "#1F4D3A"
+baseRadius = "0.8rem"
+buttonRadius = "0.65rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap, Georgia, serif"
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 600
+dataframeHeaderBackgroundColor = "#F1ECE2"
+greenColor = "#24583F"
+blueColor = "#24583F"
+
+[theme.sidebar]
+backgroundColor = "#EFE9DD"
+secondaryBackgroundColor = "#E5DDCD"
+borderColor = "#E0D7C5"
 
 [server]
 headless = true

@@ -14,7 +14,7 @@ st.set_page_config(
     page_title="Customer Segment Explorer · Data Dragons",
     page_icon="🐉",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",          # open on desktop, closed on phones
 )
 
 from ui import state, style  # noqa: E402  (import after set_page_config)

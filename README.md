@@ -74,7 +74,7 @@ The sidebar reads as a story. **Overview** gives the answer in four action group
 **1 · Know the customers** (Customer groups, Customer profile), **2 · Sales patterns** (Sales & seasons,
 Repeat buying), **3 · Check the groups** (Algorithm check with K-means, Proof: 6 months later) and
 **4 · Take action** (Budget plan & AI e-mail, Product bundles). **Data, method & glossary** explains every
-term in plain English. Each page opens with an *In short* box with the key numbers; the method details sit
+term in plain English. The look follows the team's Stitch design: warm paper background, deep forest green, Fraunces serif headings, white cards with soft shadows; it adapts to laptop, tablet and phone widths. Each page opens with an *In short* box with the key numbers; the method details sit
 in a *How this is calculated* panel below it.
 
 
@@ -276,7 +276,7 @@ confidence and lift.
 
 * One visual system for every chart (`app/core/charts.py`, and the same palette in the notebook): one y-axis per
   chart, thin marks, hairline grid, a one-sentence takeaway under every chart, numbers behind charts in expanders.
-* **Colour follows meaning:** blue = Reward, orange = Win back, aqua = Nurture, grey = Let go — the same on every page,
+* **Colour follows meaning:** forest green = Reward, terracotta = Win back, gold = Nurture, grey = Let go — the same on every page,
   including the K-means clusters (coloured by the action most of their customers get). Heatmaps and the map use a
   single blue ramp (light = low, dark = high).
 * KPI cards only show an arrow when the number is a real change; context notes ("of revenue") have none.
